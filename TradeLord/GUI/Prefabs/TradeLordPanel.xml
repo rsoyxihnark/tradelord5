@@ -152,7 +152,7 @@
                                     Brush.FontColor="#FFB833FF"
                                     Text="@TradeXpText" />
                         <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
-                                    Brush="Popup.Button.Text" Brush.FontSize="14"
+                                    Brush="Popup.Button.Text" Brush.FontSize="16"
                                     HorizontalAlignment="Right"
                                     Text="@StatusText" />
                       </Children>

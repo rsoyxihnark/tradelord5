@@ -260,14 +260,27 @@ namespace TradeLord.Tests
         [Fact]
         public void The_trade_xp_turns_red_once_the_chat_line_can_show_it_and_keeps_the_space_before_it()
         {
-            Assert.Equal(" (+70 Trade XP)", ProfitMark.XpShown(" (+70 Trade XP)", false));
+            Assert.Equal(" (+70 Trade XP)", ProfitMark.XpShown(" (+70 Trade XP)", "+70 Trade XP", false));
             Assert.Equal(" <span style=\"TradeLord.TradeXp\">(+70 Trade XP)</span>",
-                         ProfitMark.XpShown(" (+70 Trade XP)", true));
+                         ProfitMark.XpShown(" (+70 Trade XP)", null, true));
             Assert.Equal("<span style=\"TradeLord.TradeXp\">（+70 点交易经验）</span>",
-                         ProfitMark.XpShown("（+70 点交易经验）", true));
-            Assert.Equal("", ProfitMark.XpShown("", true));
-            Assert.Equal("", ProfitMark.XpShown(null, true));
-            Assert.Equal("  ", ProfitMark.XpShown("  ", true));
+                         ProfitMark.XpShown("（+70 点交易经验）", "+71 点交易经验", true));
+            Assert.Equal("", ProfitMark.XpShown("", "+70 Trade XP", true));
+            Assert.Equal("", ProfitMark.XpShown(null, "+70 Trade XP", true));
+            Assert.Equal("  ", ProfitMark.XpShown("  ", "", true));
+        }
+
+        [Fact]
+        public void Only_the_trade_xp_gained_turns_red_and_the_brackets_and_the_new_level_keep_the_lines_colour()
+        {
+            Assert.Equal(" (<span style=\"TradeLord.TradeXp\">+2400 Trade XP</span>, Trade is now 57)",
+                         ProfitMark.XpShown(" (+2400 Trade XP, Trade is now 57)", "+2400 Trade XP", true));
+            Assert.Equal(" (<span style=\"TradeLord.TradeXp\">+70 Trade XP</span>)",
+                         ProfitMark.XpShown(" (+70 Trade XP)", "+70 Trade XP", true));
+            Assert.Equal("（<span style=\"TradeLord.TradeXp\">+70 点交易经验</span>，交易现为 57）",
+                         ProfitMark.XpShown("（+70 点交易经验，交易现为 57）", "+70 点交易经验", true));
+            Assert.Equal(" (+2400 Trade XP, Trade is now 57)",
+                         ProfitMark.XpShown(" (+2400 Trade XP, Trade is now 57)", "+2400 Trade XP", false));
         }
     }
 }

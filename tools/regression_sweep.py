@@ -1273,7 +1273,7 @@ def the_trade_skill_gain_is_reported_in_one_line():
             and 'Notices.Say' not in body
             and '{=TL500}' in said and '{=TL499}' in said
             and 'if (gained.Level > 0) said.SetTextVariable("LEVEL", gained.Level);' in said
-            and 'sold.SetTextVariable("XP", line.Sim || told ? "" : Notices.TradeXp(XpSaid(gained)));' in moved
+            and 'sold.SetTextVariable("XP", line.Sim || told ? "" : Notices.TradeXp(XpSaid(gained), XpGainedSaid(gained)));' in moved
             and 'if (!line.Sim) told = true;' in moved
             and 'if (told || gained.Xp <= 0) return;' in moved
             and 'SkillLevelingManager' not in
@@ -18870,7 +18870,7 @@ def a_count_of_one_never_reads_as_many():
     ru = spoken(TRANSLATIONS['Русский'])
     return (en['TL18'] == "The market is still settling ({DAYS} more day(s))."
             and en['TL31'] == "{COUNT} item(s)"
-            and en['TL68'] == "{COUNT} profitable route(s), best first"
+            and en['TL520'] == "{COUNT} route(s) found"
             and en['TL79'] == "~{DAYS} day(s)"
             and en['TL84'].endswith(", ~{DAYS} day(s) from here")
             and ru['TL31'] == "{COUNT} шт."
@@ -19286,10 +19286,10 @@ def the_marker_counts_only_what_the_merchant_can_pay_for_whole():
             and "so the lines above come to more" not in S['Marker.cs']
             and ordered(marker, "Takings took = WhatItWouldSell(s, market, party, ride, cargo, gold, null);",
                         "if (took.Value <= 0L && took.PurseCapped)", "how.TooPoor++;",
-                        "if (s == holder) how.HolderTooPoor = true;",
+                        "if (s == holder)", "how.HolderTooPoor = true;",
                         "if (took.Value <= 0L) { how.Refused++; continue; }")
             and ordered(out, "return how.HolderTooPoor",
-                        '" cannot pay for one unit of anything you carry that clears Minimum profit margin"',
+                        '" when you get there cannot pay for one unit of anything you carry that clears Minimum profit margin"',
                         '" would pay too little for anything you carry to clear Minimum profit margin"'))
 
 chk("1.104.1", "the map marker counts a unit only while the purse it has left can pay for that unit whole, as the sale does, goes on to the next good when the purse cuts one short, and the log says when a purse cannot pay for one unit of anything",
@@ -20731,11 +20731,11 @@ def the_ledger_sizes_each_route_to_the_room_your_cargo_will_have():
             and fetch.count("took.Weight += moved * Carry.Weighs(") == 2
             and ordered(refresh, '"{=TL507}No profitable route fits in your cargo"',
                         '"{=TL511}No profitable route fits your purse and what you may spend"',
-                        '"{=TL506}{COUNT} profitable route(s), best first, sized to your cargo and what you may spend"',
+                        '"{=TL520}{COUNT} route(s) found"',
                         '"{=TL508}Every profitable route needs room for cargo you will not have',
                         '"{=TL509} | Qty = what your cargo and what you may spend leave for it after the routes above it from the same market"')
-            and all(all(key in one for key in ('TL506', 'TL507', 'TL508', 'TL509', 'TL510', 'TL511')) for one in said.values())
-            and all('{COUNT}' in one['TL506'] for one in said.values())
+            and all(all(key in one for key in ('TL507', 'TL508', 'TL509', 'TL510', 'TL511', 'TL520')) for one in said.values())
+            and all('{COUNT}' in one['TL520'] for one in said.values())
             and "A_route_carries_only_as_many_units_as_fit_in_the_room_your_cargo_will_have" in MATHTESTS)
 
 
@@ -25586,8 +25586,8 @@ def the_trade_xp_in_the_sold_line_turns_red():
                         "DefaultStyle = brush.DefaultStyle", "style.FontColor = Alert;", "brush.AddStyle(style);",
                         "if (_xpStyled) return;", "_xpStyled = true;", "Log.Write(")
             and 'Guard.Run("ChatLine.TradeXp", __0, Notices.LetTheTradeXpShow);' in n
-            and "internal static string TradeXp(string said) => ProfitMark.XpShown(said, _xpStyled);" in n
-            and 'sold.SetTextVariable("XP", line.Sim || told ? "" : Notices.TradeXp(XpSaid(gained)));' in
+            and "internal static string TradeXp(string said, string gained) => ProfitMark.XpShown(said, gained, _xpStyled);" in n
+            and 'sold.SetTextVariable("XP", line.Sim || told ? "" : Notices.TradeXp(XpSaid(gained), XpGainedSaid(gained)));' in
                 method_body(S['Trading.cs'], "private static void SayWhatMoved")
             and "The_trade_xp_turns_red_once_the_chat_line_can_show_it_and_keeps_the_space_before_it" in ONELINETESTS)
 
@@ -25888,6 +25888,70 @@ def a_villages_purse_on_arrival_is_cut_back_to_1000_at_its_daily_tick():
 
 chk("2.13.3", "a village's purse on your arrival is cut back to 1000 when the village's daily tick lands before you get there, as the game does, and TradeLord.log checks it",
     a_villages_purse_on_arrival_is_cut_back_to_1000_at_its_daily_tick())
+
+def only_the_trade_xp_gained_is_red_in_the_sold_line():
+    mark = method_body(S['Rules.cs'], "internal static string XpShown(string said, string gained, bool styled)")
+    gained = method_body(S['Trading.cs'], "private static string XpGainedSaid(XpGained gained)")
+    everywhere = [ENGLISH] + list(TRANSLATIONS.values())
+    return (mark and gained
+            and ordered(mark, "if (!styled || string.IsNullOrEmpty(said)) return said ?? \"\";",
+                        "int at = string.IsNullOrEmpty(gained) ? -1 : said.IndexOf(gained, System.StringComparison.Ordinal);",
+                        "if (at >= 0)", "+ gained + \"</span>\" +", "said.Substring(at + gained.Length);")
+            and ordered(gained, 'if (gained.Xp <= 0) return "";', 'Tongue.Text("{=TL519}+{XP} Trade XP");',
+                        'said.SetTextVariable("XP", gained.Xp);')
+            and spoken(ENGLISH)["TL519"] == "+{XP} Trade XP"
+            and all(spoken(f)["TL519"] in spoken(f)["TL499"] and spoken(f)["TL519"] in spoken(f)["TL500"]
+                    for f in everywhere)
+            and "Only_the_trade_xp_gained_turns_red_and_the_brackets_and_the_new_level_keep_the_lines_colour" in ONELINETESTS)
+
+
+chk("2.15.0", "only the +N Trade XP in the Sold line shows in red, in every language, and the brackets and the new Trade level keep the line's colour",
+    only_the_trade_xp_gained_is_red_in_the_sold_line())
+
+def the_test_autopilot_says_who_it_recruited_in_a_black_line():
+    pilot = PILOT['Autopilot.cs']
+    fill = method_body(pilot, "internal static void Fill(Settlement here)")
+    show = method_body(pilot, "private static void Show(List<(string name, int count)> counted)")
+    return (fill and show
+            and ordered(fill, "var counted = new List<(string name, int count)>();",
+                        "me.MemberRoster.AddToCounts(one.troop, 1);",
+                        "int seen = counted.FindIndex(c => c.name == name);",
+                        "if (took.Count == 0)", 'Trail.Write("recruited at "', "Show(counted);")
+            and 'parts.Add("+" + count + " " + name);' in show
+            and 'string.Join(", ", parts.ToArray()) + " recruited", new Color(0f, 0f, 0f)' in show)
+
+
+chk("2.15.0", "Test Autopilot says who it recruited in one short black line once it has recruited, such as +1 Imperial Recruit recruited",
+    the_test_autopilot_says_who_it_recruited_in_a_black_line())
+
+def the_ledger_says_how_many_routes_it_found_in_larger_letters():
+    refresh = S['Panel.cs']
+    status = re.search(r'<TextWidget[^>]*Text="@StatusText"[^>]*/>', PREFAB, re.S)
+    everywhere = [ENGLISH] + list(TRANSLATIONS.values())
+    return (status is not None
+            and 'Brush.FontSize="16"' in status.group(0)
+            and ': Line("{=TL520}{COUNT} route(s) found", "COUNT", rows.Count.ToString());' in refresh
+            and "{=TL506}" not in ALL and "{=TL68}" not in ALL
+            and all("{COUNT}" in spoken(f)["TL520"] for f in everywhere)
+            and all("TL506" not in spoken(f) and "TL68" not in spoken(f) for f in everywhere))
+
+
+chk("2.15.0", "the TradeLord ledger says at its top right how many routes it found, in letters as large as the gold and Trade XP beside it",
+    the_ledger_says_how_many_routes_it_found_in_larger_letters())
+
+def the_marker_names_the_purse_on_arrival_when_it_leaves_a_town_too_poor():
+    out = method_body(S['Marker.cs'], "private static string TheMarkLeftOut(")
+    return (out
+            and "internal int HolderPoorPurse;" in S['Marker.cs']
+            and ordered(method_body(S['Marker.cs'], "private static Settlement BestSellTownForCargo(out Reckoning how, Settlement holder)"),
+                        "gold = PurseOf(s, ride);", "if (s == holder)", "how.HolderTooPoor = true;",
+                        "how.HolderPoorPurse = gold;")
+            and "how.HolderPoorPurse +" in out
+            and "reachable[at].gold +" not in out)
+
+
+chk("2.15.0", "when the map marker leaves a town too poor to pay, TradeLord.log names the town's purse on your arrival rather than the most it could ever hold",
+    the_marker_names_the_purse_on_arrival_when_it_leaves_a_town_too_poor())
 
 print(f"\n{sum(results)}/{len(results)} source checks passed")
 sys.exit(0 if all(results) else 1)

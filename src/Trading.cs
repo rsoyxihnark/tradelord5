@@ -1870,6 +1870,14 @@ namespace TradeLord
             return said.ToString();
         }
 
+        private static string XpGainedSaid(XpGained gained)
+        {
+            if (gained.Xp <= 0) return "";
+            TextObject said = Tongue.Text("{=TL519}+{XP} Trade XP");
+            said.SetTextVariable("XP", gained.Xp);
+            return said.ToString();
+        }
+
         private static readonly List<OneLineEach<ItemObject>.Said> _toSay = new List<OneLineEach<ItemObject>.Said>();
 
         private static void CloseWhatMoved() => _toSay.AddRange(_told.Closed());
@@ -1889,7 +1897,7 @@ namespace TradeLord
                         "{=TL02}Sold {ITEMS} for {GOLD} denars, {PROFIT} profit{XP}.",
                         line.Detail, line.Units, line.Gold);
                     sold.SetTextVariable("PROFIT", Notices.Profit(line.Profit));
-                    sold.SetTextVariable("XP", line.Sim || told ? "" : Notices.TradeXp(XpSaid(gained)));
+                    sold.SetTextVariable("XP", line.Sim || told ? "" : Notices.TradeXp(XpSaid(gained), XpGainedSaid(gained)));
                     if (!line.Sim) told = true;
                     Notices.Say(sold, line.Profit > 0 ? Notices.Gain : Notices.Flat);
                 }

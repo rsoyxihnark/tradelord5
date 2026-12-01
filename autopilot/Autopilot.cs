@@ -498,6 +498,7 @@ namespace TradeLord.TestAutopilot
             }
             offered.Sort((x, y) => x.troop.Tier != y.troop.Tier ? x.troop.Tier.CompareTo(y.troop.Tier) : x.cost.CompareTo(y.cost));
             var took = new List<string>();
+            var counted = new List<(string name, int count)>();
             int paid = 0;
             foreach (var one in offered)
             {
@@ -511,6 +512,10 @@ namespace TradeLord.TestAutopilot
                 room--;
                 paid += one.cost;
                 took.Add(one.troop.Name + " (tier " + one.troop.Tier + ", " + one.cost + " gold, from " + one.from.Name + ")");
+                string name = one.troop.Name.ToString();
+                int seen = counted.FindIndex(c => c.name == name);
+                if (seen < 0) counted.Add((name, 1));
+                else counted[seen] = (name, counted[seen].count + 1);
             }
             if (took.Count == 0)
             {
@@ -518,6 +523,15 @@ namespace TradeLord.TestAutopilot
                 return;
             }
             Trail.Write("recruited at " + here.Name + " for " + paid + " gold: " + string.Join(", ", took.ToArray()));
+            Show(counted);
+        }
+
+        private static void Show(List<(string name, int count)> counted)
+        {
+            var parts = new List<string>();
+            foreach (var (name, count) in counted) parts.Add("+" + count + " " + name);
+            try { InformationManager.DisplayMessage(new InformationMessage(string.Join(", ", parts.ToArray()) + " recruited", new Color(0f, 0f, 0f))); }
+            catch (Exception e) { Trail.Error(e, "showing who was recruited"); }
         }
     }
 

@@ -29,7 +29,7 @@ namespace TradeLord
 
         internal static string Profit(int profit) => ProfitMark.Shown(profit, _profitStyled);
 
-        internal static string TradeXp(string said) => ProfitMark.XpShown(said, _xpStyled);
+        internal static string TradeXp(string said, string gained) => ProfitMark.XpShown(said, gained, _xpStyled);
 
         internal static void LetTheTradeXpShow(RichTextWidget line)
         {

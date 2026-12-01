@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.15.0
+
+- In the Sold line, only the +N Trade XP now shows in red, and the rest of the line keeps its colour
+- Test Autopilot now says who it recruited in a black line at the bottom, such as +1 Imperial Recruit recruited
+- The TradeLord ledger now says how many routes it found at its top right, in larger letters, in place of a long line about sizing
+- Fixed TradeLord.log naming the most a town's purse could hold, not its purse on arrival, when the map marker left a town too poor to pay
+
 ## 2.14.0
 
 - The TradeLord ledger now lights the route you point at in gold, with a gold bar along its left edge, fading in and out

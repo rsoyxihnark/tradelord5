@@ -615,9 +615,13 @@ namespace TradeLord
 
         internal const string XpStyle = "TradeLord.TradeXp";
 
-        internal static string XpShown(string said, bool styled)
+        internal static string XpShown(string said, string gained, bool styled)
         {
             if (!styled || string.IsNullOrEmpty(said)) return said ?? "";
+            int at = string.IsNullOrEmpty(gained) ? -1 : said.IndexOf(gained, System.StringComparison.Ordinal);
+            if (at >= 0)
+                return said.Substring(0, at) + "<span style=\"" + XpStyle + "\">" + gained + "</span>" +
+                       said.Substring(at + gained.Length);
             string words = said.TrimStart();
             if (words.Length == 0) return said;
             return said.Substring(0, said.Length - words.Length) + "<span style=\"" + XpStyle + "\">" + words + "</span>";

@@ -54,7 +54,6 @@
 		<string id="TL65" text="Hız: {SPEED}"/>
 		<string id="TL66" text="TradeLord kârı: {AMOUNT}"/>
 		<string id="TL67" text="Menzilde kârlı rota yok"/>
-		<string id="TL68" text="{COUNT} kârlı rota, en iyisi başta"/>
 		<string id="TL69" text="Yol süresi sınırlarınız içinde rota yok. | Ticaret havuzu ayarlarından sınırları yükseltin ya da daha çok pazarın yakınına gidin."/>
 		<string id="TL70" text="Bir pazarın adına tıklayarak oraya gidin ve işaretini koyun ya da kaldırın | Gün = siz -&gt; alış pazarı -&gt; satış pazarı | Kerv. = alış pazarından mal çeken ya da satış pazarına mal getiren kervanlar ve köylüler"/>
 		<string id="TL71" text=" | Puan = taşınan her ağırlık birimi ya da sürü yeri başına günlük kâr, Güven değerine göre indirilmiş"/>
@@ -331,7 +330,6 @@
 		<string id="TL503" text="Zaten {OWNED} atölyeniz var. Ticaret yeteneğinizin her 25 puanı bir atölye hakkı daha kazandırır."/>
 		<string id="TL504" text="Kapsamlı imleç hata ayıklama günlüğü"/>
 		<string id="TL505" text="TradeLord'un sefer haritasında fareye dair gördüğü her şeyi TradeLord.log'a yazar: oyunun hangi imleci istediğini, ekranda gerçekte hangisinin göründüğünü ve bir tıklamadan sonra imlecin nereye döndüğünü. Varsayılan KAPALI."/>
-		<string id="TL506" text="{COUNT} kârlı rota, en iyisi başta, yükünüze ve harcayabileceğinize göre"/>
 		<string id="TL507" text="Yükünüze sığan kârlı rota yok"/>
 		<string id="TL508" text="Her kârlı rota, alış pazarında sattıktan sonra bile sizde olmayacak bir yük yeri istiyor. | Biraz yük satın ya da bir yük hayvanıyla yer açın."/>
 		<string id="TL509" text=" | Adet = aynı pazardan üstteki rotalardan sonra yükünüzden ve harcayabileceğinizden ona kalan"/>
@@ -344,5 +342,7 @@
 		<string id="TL516" text=" | Gün? = tarandığı gibi, bulunduğunuz yerden yol hâlâ ölçülürken"/>
 		<string id="TL517" text="Net değer: {AMOUNT}"/>
 		<string id="TL518" text=" (+{COUNT} tane daha)"/>
+		<string id="TL519" text="+{XP} Ticaret tecrübesi"/>
+		<string id="TL520" text="{COUNT} rota bulundu"/>
 	</strings>
 </base>

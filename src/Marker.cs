@@ -486,6 +486,7 @@ namespace TradeLord
             internal int HolderPurse;
             internal bool HolderPurseCapped;
             internal bool HolderTooPoor;
+            internal int HolderPoorPurse;
             internal List<Share> HolderBill;
             internal string HolderLost;
         }
@@ -1994,7 +1995,11 @@ namespace TradeLord
                 if (took.Value <= 0L && took.PurseCapped)
                 {
                     how.TooPoor++;
-                    if (s == holder) how.HolderTooPoor = true;
+                    if (s == holder)
+                    {
+                        how.HolderTooPoor = true;
+                        how.HolderPoorPurse = gold;
+                    }
                     continue;
                 }
                 if (took.Value <= 0L) { how.Refused++; continue; }
@@ -2116,8 +2121,8 @@ namespace TradeLord
             for (int at = 0; at < reachable.Count; at++)
                 if (reachable[at].s == holder)
                     return how.HolderTooPoor
-                        ? holder.Name + "'s purse of " + reachable[at].gold +
-                          " cannot pay for one unit of anything you carry that clears Minimum profit margin"
+                        ? holder.Name + "'s purse of " + how.HolderPoorPurse +
+                          " when you get there cannot pay for one unit of anything you carry that clears Minimum profit margin"
                         : holder.Name + " would pay too little for anything you carry to clear Minimum profit margin";
             SettlementComponent market = holder.SettlementComponent;
             if (market == null) return holder.Name + " has no market";

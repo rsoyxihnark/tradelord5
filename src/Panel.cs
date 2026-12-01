@@ -550,7 +550,6 @@ namespace TradeLord
             bool measuring = roadsLeft > 0;
             bool nothingFits = empty && !measuring && ledger != null && ledger.NothingFitsYourCargo;
             bool nothingAffords = empty && !measuring && ledger != null && ledger.NothingFitsYourPurse;
-            bool sized = ledger != null && ledger.HeldByCargo + ledger.HeldByPurse + ledger.HeldByLimit > 0;
             StatusText = measuring && empty
                 ? Line("{=TL513}TradeLord is still measuring {COUNT} road(s)", "COUNT", roadsLeft.ToString())
                 : nothingFits
@@ -559,9 +558,7 @@ namespace TradeLord
                     ? Tongue.Text("{=TL511}No profitable route fits your purse and what you may spend").ToString()
                 : empty
                     ? Tongue.Text("{=TL67}No profitable routes in reach").ToString()
-                    : sized
-                        ? Line("{=TL506}{COUNT} profitable route(s), best first, sized to your cargo and what you may spend", "COUNT", rows.Count.ToString())
-                        : Line("{=TL68}{COUNT} profitable route(s), best first", "COUNT", rows.Count.ToString());
+                    : Line("{=TL520}{COUNT} route(s) found", "COUNT", rows.Count.ToString());
             string roadsComing = Tongue.Text("{=TL514}The ledger fills in as the roads are measured, a little each frame, so the map never stops").ToString();
             LegendText = (measuring && empty
                 ? roadsComing

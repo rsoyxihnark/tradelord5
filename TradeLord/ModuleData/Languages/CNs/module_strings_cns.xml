@@ -54,7 +54,6 @@
 		<string id="TL65" text="速度：{SPEED}"/>
 		<string id="TL66" text="TradeLord 利润：{AMOUNT}"/>
 		<string id="TL67" text="行程之内没有可盈利的路线"/>
-		<string id="TL68" text="{COUNT} 条可盈利路线，最好的排在前面"/>
 		<string id="TL69" text="没有路线落在你的行程上限之内。 | 请在“交易池”设置中提高上限，或者靠近更多市场。"/>
 		<string id="TL70" text="点击市场名可跳到它那里，并挂上或取下标记 | 天数 = 你 -&gt; 买入市场 -&gt; 卖出市场 | 商队 = 从买入市场取货或向卖出市场送货的商队和村民"/>
 		<string id="TL71" text=" | 评分 = 每单位载重或每个畜群位每天的利润，按把握折算"/>
@@ -331,7 +330,6 @@
 		<string id="TL503" text="你已经有 {OWNED} 家作坊。交易技能每 25 点多给一个作坊名额。"/>
 		<string id="TL504" text="详细光标调试日志"/>
 		<string id="TL505" text="把 TradeLord 在战役地图上看到的鼠标情况全部写入 TradeLord.log：游戏要的是哪个指针，屏幕上实际显示的是哪个，以及点击后指针回到了哪里。默认关闭。"/>
-		<string id="TL506" text="{COUNT} 条可盈利路线，最好的排在前面，按载货空间和可花金额计"/>
 		<string id="TL507" text="没有装得下的可盈利路线"/>
 		<string id="TL508" text="即使在买入市场卖出货物后，每条可盈利路线需要的载货空间你也没有。 | 卖掉一些货物，或用驮兽腾出空间。"/>
 		<string id="TL509" text=" | 数量 = 同一市场排在前面的路线之后，载货空间和可花金额还剩给它的部分"/>
@@ -344,5 +342,7 @@
 		<string id="TL516" text=" | 天数? = 按扫描时的数值，你所在之处出发的道路仍在测量"/>
 		<string id="TL517" text="净资产：{AMOUNT}"/>
 		<string id="TL518" text="（另有 {COUNT} 条）"/>
+		<string id="TL519" text="+{XP} 点交易经验"/>
+		<string id="TL520" text="找到 {COUNT} 条路线"/>
 	</strings>
 </base>
