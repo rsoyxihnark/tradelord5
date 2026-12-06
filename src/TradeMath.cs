@@ -129,6 +129,12 @@ namespace TradeLord
         public static bool BuyAcceptable(int buyPrice, float realizable, float margin) =>
             buyPrice > 0 && realizable >= buyPrice * (1f + margin);
 
+        public static int UnitEarns(float realizable, int buyPrice)
+        {
+            double earns = Math.Floor((double)Finite(realizable, 0f)) - Math.Max(0, buyPrice);
+            return earns <= 0d ? 0 : earns >= int.MaxValue ? int.MaxValue : (int)earns;
+        }
+
         public const int NoRecordedBasis = -1;
 
         public const float SameModifier = 0.0001f;

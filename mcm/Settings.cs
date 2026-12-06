@@ -760,7 +760,7 @@ namespace TradeLord.Mcm
         public int HaulAnimalGoldFloor { get => _o.HaulAnimalGoldFloor; set { _o.HaulAnimalGoldFloor = value; Options.Bump(); } }
 
         [SettingPropertyFloatingInteger("{=TL427}Most it will pay for a haul animal", 1f, 3f, "#0%", Order = 15, RequireRestart = false,
-            HintText = "{=TL428}How far above the cheapest price TradeLord knows for that animal it will still pay. 100% means only at the cheapest. 150% by default, so it pays up to half more than the cheapest. The cheapest is sought within your travel ceilings.")]
+            HintText = "{=TL428}How far above the cheapest price TradeLord knows for that animal it will still pay. 150% by default. A dearer one is bought only when the goods it carries on that load earn its price. The cheapest is sought within your travel ceilings.")]
         [SettingPropertyGroup("{=TL105}Buying", GroupOrder = 7)]
         public float HaulAnimalPriceTolerance { get => _o.HaulAnimalPriceTolerance; set { _o.HaulAnimalPriceTolerance = value; Options.Bump(); } }
 

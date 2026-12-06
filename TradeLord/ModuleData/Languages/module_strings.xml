@@ -257,7 +257,7 @@
 		<string id="TL425" text="Gold before it buys a haul animal (0 = off)"/>
 		<string id="TL426" text="Buy a haul animal only while your purse stays above this once it is paid for, however cheap, so early gold goes on goods. A party down to less than a day of its own food may go below it. 0 lets it buy from the first denar. Default 2000."/>
 		<string id="TL427" text="Most it will pay for a haul animal"/>
-		<string id="TL428" text="How far above the cheapest price TradeLord knows for that animal it will still pay. 100% means only at the cheapest. 150% by default, so it pays up to half more than the cheapest. The cheapest is sought within your travel ceilings."/>
+		<string id="TL428" text="How far above the cheapest price TradeLord knows for that animal it will still pay. 150% by default. A dearer one is bought only when the goods it carries on that load earn its price. The cheapest is sought within your travel ceilings."/>
 		<string id="TL429" text="Most workshops you may own (0 = the game's own limit)"/>
 		<string id="TL430" text="Lifts the limit the game puts on how many workshops you may own. 200 is as good as no limit at all. 0 hands the decision back to the game, which allows more as your clan tier rises. Default 200."/>
 		<string id="TL431" text="Buy Workshops Remotely"/>

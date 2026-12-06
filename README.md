@@ -104,6 +104,7 @@
 - ✅ Buys and sells livestock as ordinary goods, checking the game's own herding penalty against the men in your party first, so cattle never slow you down
 - ✅ A herd is never counted as food: it is not held back towards your days of supply, and it is never bought to restock them
 - ✅ Buys any haul animal, a Mule, a Sumpter Horse, a Work Horse, a Saddle Horse or a Pack Camel, paying up to half more than the cheapest price it knows of for one, which you can set anywhere from the cheapest to three times it
+- ✅ It pays more for a haul animal only when the goods your full cargo left behind, as much of them as that animal carries, earn its whole price on that one load
 - ✅ It buys them only when your cargo is full and leaves behind goods worth buying or the food Restock and keep food (days of supply) asks for, only as many as the gold left after them can fill, and then buys what now fits
 - ✅ Haul animals are bought only once what you never bought and what you bought have sold, so none is bought for goods that would fit once those are gone
 - ✅ It buys one however little of it the goods or food your full cargo left behind would fill, since the animal carries on every ride after

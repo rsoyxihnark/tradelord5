@@ -72,6 +72,7 @@ namespace TradeLord
         internal int Profit;
         internal float Unfitted;
         internal int UnfittedCost;
+        internal List<(float weight, int price, int earns)> LeftBehind;
     }
 
     internal struct Pick
@@ -410,9 +411,11 @@ namespace TradeLord
                     if (TradeRules.NoRoomForOneMore(good, market.Room() - simWeight))
                     {
                         tally.Note(Block.CarryWeight);
+                        if (moved.LeftBehind == null) moved.LeftBehind = new List<(float weight, int price, int earns)>();
                         var left = UnitsTheHoldLeftBehind(market, picked.At, good,
                                                           Math.Min(remaining, planned - (moved.Units - unitsBefore)),
-                                                          held, drawn, till, (countThis, spentThis), shareCap, s);
+                                                          held, drawn, till, (countThis, spentThis), shareCap, s,
+                                                          moved.LeftBehind);
                         moved.Unfitted += left.units * good.Weight;
                         moved.UnfittedCost = TradeMath.AddedUp(moved.UnfittedCost, left.cost);
                         break;
@@ -460,7 +463,8 @@ namespace TradeLord
                                                                     in Good good, int remaining,
                                                                     int held, int drawn, int till,
                                                                     (int count, int spent) taken,
-                                                                    float shareCap, Options s)
+                                                                    float shareCap, Options s,
+                                                                    List<(float weight, int price, int earns)> lots = null)
         {
             Func<int, int> ahead = market.PricesAhead(at);
             int budget = market.Spendable();
@@ -472,10 +476,12 @@ namespace TradeLord
                 if (price <= 0) break;
                 int wouldDraw = market.ResaleUpTo(at, held + 1);
                 if (TradeRules.TheBuyerCouldNotPay(wouldDraw, till)) break;
-                if (!TradeMath.BuyAcceptable(price, TradeMath.Realizable(wouldDraw - drawn, safety), s.MinProfitMargin))
+                float resale = TradeMath.Realizable(wouldDraw - drawn, safety);
+                if (!TradeMath.BuyAcceptable(price, resale, s.MinProfitMargin))
                     break;
                 if (TradeRules.WhatStopsBuying(good, price, budget, taken, held, shareCap, false, 0,
                                                market.Village && remaining <= 1, s) != Block.None) break;
+                lots?.Add((good.Weight, price, TradeMath.UnitEarns(resale, price)));
                 units++;
                 remaining--;
                 held++;

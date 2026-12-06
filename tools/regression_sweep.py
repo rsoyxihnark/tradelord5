@@ -4797,9 +4797,13 @@ def a_pack_animal_is_bought_only_at_the_cheapest_price_and_never_below_the_reser
     body = pass_body("public static bool ExecuteHaulage")
     most = method_body(S['TradeMath.cs'], "public static int MostToPayOverTheCheapest")
     return ("int worth = TradePolicy.UnpaidWorth(it);" in body
-            and body.count("price > ceiling") == 4
+            and body.count("price > ceiling") == 3
             and "int ceiling = TradeMath.MostToPayOverTheCheapest(worth, tolerance);" in body
             and "Options.Current.HaulAnimalPriceTolerance);" in body
+            and "? TradeMath.MostToPayOverTheCheapest(TradePolicy.UnpaidWorth(item), Options.Current.HaulAnimalPriceTolerance)" in body
+            and ordered(body, "bool dearer = price > bar;", "if (dearer)",
+                        "if (!Herding.ItsLoadPaysForIt(price, earns))",
+                        "if (turned.item == null) turned = (item, price, earns);", "bool overTheCap")
             and ordered(most, "if (cheapest <= 0) return 0;",
                         "if (float.IsNaN(tolerance) || tolerance <= 1f) return cheapest;",
                         "Math.Floor((double)cheapest * tolerance)")
@@ -4895,11 +4899,11 @@ def an_unreadable_crafting_record_keeps_the_weapon():
             and "TradePolicy.ForgetCraftingLookup();" in
                 method_body(S['Trading.cs'], "internal static void ForgetVisit"))
 
-chk("1.18.0", "pack animals are bought for the room they add, the goods are bought again to fill it, and nothing about profit is asked",
+chk("1.18.0", "pack animals are bought for the room they add, the goods are bought again to fill it, and nothing about profit is asked of one within its price bar",
     pack_animals_are_bought_for_the_room_they_add_and_it_is_filled())
 chk("1.19.0", "only an animal that carries for you is bought that way, the herd guard still binds it and the carry weight never does",
     only_a_carrying_animal_is_hauled_and_the_herd_still_binds())
-chk("1.30.0", "a haul animal is bought only within the ceiling over the cheapest TradeLord has seen, and never below the gold reserve",
+chk("1.30.0", "a haul animal is bought within the ceiling over the cheapest TradeLord has seen, past it only when the goods it carries on that load earn its price, and never below the gold reserve",
     a_pack_animal_is_bought_only_at_the_cheapest_price_and_never_below_the_reserve())
 chk("1.75.0", "no haul animal is bought at all until your purse is above the floor its own setting names, however cheap one is, unless your party is down to less than a day of food",
     no_haul_animal_is_bought_until_the_purse_is_above_its_floor())
@@ -6197,9 +6201,12 @@ def the_larder_and_the_stable_leave_the_gold_reserve_whole():
             and "pass.Spendable()" not in larder
             and "pass.Spendable()" not in stable
             and "pass.SpendableToFeed(starving)" not in re.sub(
+                r'Herding\.WhatTheNextLoadEarns\(lots, hauled, each, Options\.Current\.MaxCargoShare,\s*'
+                r'roomLeft, pass\.SpendableToFeed\(starving\) - price\)',
+                '', re.sub(
                 r'TradeMath\.(?:WeightTheBudgetCanStillBuy\(unfitted\.weight|ProfitTheBudgetCanStillBuy\(unfitted\.profit), '
                 r'unfitted\.cost,\s*pass\.SpendableToFeed\(starving\)( - price)?\)',
-                '', stable)
+                '', stable))
             and "if (price > pass.Spendable()) break;" not in S['Trading.cs']
             and "if (price > budget) return Block.BudgetSpent;" in capped
             and "only a missing day may dip below your reserve" in re.search(r'\{=TL321\}([^"]*)"', M).group(1)
@@ -6528,7 +6535,7 @@ def the_venue_is_the_only_thing_a_pass_asks_where_it_is():
     buy = buy_pass()
     held = method_body(t, "private sealed class Pass")
     return (sell.count("pass.Site") == 6 and buy.count("pass.Site") == 8
-            and sell.count("pass.Reports") == 0 and buy.count("pass.Reports") == 2
+            and sell.count("pass.Reports") == 0 and buy.count("pass.Reports") == 3
             and sell.count("pass.Key") == 1 and buy.count("pass.Key") == 1
             and "Site" not in method_body(t, "public static void ExecuteRoadTrade")
             and all(one in held for one in (
@@ -8727,8 +8734,9 @@ def the_share_of_the_hold_it_may_fill_ships_at_the_whole_hold_and_binds_buying_o
             and "_o.MaxCargoShare" in M
             and EVER_SHIPPED.get('MaxCargoShare') == 'float'
             and held_inside_a_range('MaxCargoShare')
-            and src.count("Options.Current.MaxCargoShare") == 3
+            and src.count("Options.Current.MaxCargoShare") == 4
             and "Herding.AnotherHaulAnimalIsWanted(hauled, each, Options.Current.MaxCargoShare," in src
+            and "Herding.WhatTheNextLoadEarns(lots, hauled, each, Options.Current.MaxCargoShare," in src
             and "TradeMath.RoomToFill(Capacity(party), Carried(party), Options.Current.MaxCargoShare);"
                 in src
             and "TradeMath.RoomToFill(Capacity, Carried(), Options.Current.MaxCargoShare);"
@@ -13864,14 +13872,15 @@ def a_haul_animal_is_never_bought_if_it_would_take_the_purse_down_to_its_floor()
     said = "Buy a haul animal only while your purse stays above this once it is paid for"
     return (haul
             and ordered(haul, "int price = pass.Price(el.EquipmentElement, selling: false);",
-                        "if (price <= 0 || price > ceiling) break;",
+                        "if (price <= 0) break;",
                         "int purse = Hero.MainHero.Gold + pass.Books.Purse(pass.Sim);",
                         "if (!Herding.PurseClearsTheFloor(purse - price, floor, starving))",
                         "if (pass.WouldReachYourReserveToFeed(price, starving)) break;")
             and ordered(haul, "if (hauled <= 0)", "if (floored)",
                         'Log.Repeatable("haul animal floor after paying", settlement.StringId,',
                         '", would leave your purse at " + (purseAtTheFloor - priceAtTheFloor) +',
-                        '" set in Gold before it buys a haul animal");\n                return false;\n            }')
+                        '" set in Gold before it buys a haul animal");\n                else if (turned.item != null)',
+                        'ItsLoadFellShort(turned));\n                return false;\n            }')
             and said in spoken(ENGLISH)['TL426']
             and said in M
             and said_in_every_language('TL426')
@@ -16456,13 +16465,14 @@ def the_haul_animal_and_food_passes_say_why_they_bought_nothing():
     return (haul and food
             and all(one in haul for one in ('Log.Repeatable("haul animal herd", settlement.StringId,',
                                             'Log.Repeatable("haul animal no room", settlement.StringId,',
-                                            'Log.Repeatable("haul animal none on sale", settlement.StringId,'))
+                                            'Log.Repeatable("haul animal none on sale", settlement.StringId + "/" + VisitNumber,',
+                                            'Log.Repeatable("haul animal over the bar", settlement.StringId + "/" + VisitNumber,'))
             and ordered(food, "if (shortfall <= 0) return;", 'Log.Repeatable("resupply none on sale", pass.Key,',
                         "string stopped = null, hungryStopped = null;",
                         'if (shortfall > 0 && stopped != null && !pass.DirectionError)',
                         'Log.Repeatable("resupply none bought", pass.Key + "/" + stopped,'))
 
-chk("1.97.1", "a haul animal pass or a food restock that buys nothing says in the log why, once for each town",
+chk("1.97.1", "a haul animal pass or a food restock that buys nothing says in the log why, once for each town, and once each visit when no haul animal is on sale or cheap enough",
     the_haul_animal_and_food_passes_say_why_they_bought_nothing())
 
 def what_is_on_its_way_is_trusted_by_size():
@@ -19234,12 +19244,14 @@ def a_haul_animal_left_alone_for_its_price_says_how_far_off_it_was():
                         "int price = pass.Price(el.EquipmentElement, selling: false);",
                         "onSale += units;",
                         'if (pick == null) return "none is on sale here";',
-                        "var known = LedgerBehavior.Instance?.BestBuy(pick) ?? (null, 0);",
-                        "int worth = TradePolicy.UnpaidWorth(pick);",
-                        "int bar = TradeMath.MostToPayOverTheCheapest(worth, Options.Current.HaulAnimalPriceTolerance);",
-                        "Travel.EstimateDaysFromParty(known.Item1)",
+                        "string from = WhereTheHaulBarComesFrom(pick, out int bar);",
                         '"the cheapest of the " + onSale + " on sale here is " + pick.Name + " at " + cheapest +',
                         '", against a bar of " + bar + ", which Most it will pay for a haul animal sets on " + from;')
+            and ordered(method_body(t, "private static string WhereTheHaulBarComesFrom"),
+                        "var known = LedgerBehavior.Instance?.BestBuy(pick) ?? (null, 0);",
+                        "int worth = TradePolicy.UnpaidWorth(pick);",
+                        "bar = TradeMath.MostToPayOverTheCheapest(worth, Options.Current.HaulAnimalPriceTolerance);",
+                        "Travel.EstimateDaysFromParty(known.Item1)")
             and en['TL428'].endswith("The cheapest is sought within your travel ceilings.")
             and 'HintText = "{=TL428}' + en['TL428'] + '"' in M
             and tr['TL428'].endswith("En ucuz fiyat yol süresi sınırlarınız içinde aranır.")
@@ -25952,6 +25964,64 @@ def the_marker_names_the_purse_on_arrival_when_it_leaves_a_town_too_poor():
 
 chk("2.15.0", "when the map marker leaves a town too poor to pay, TradeLord.log names the town's purse on your arrival rather than the most it could ever hold",
     the_marker_names_the_purse_on_arrival_when_it_leaves_a_town_too_poor())
+
+def a_dearer_haul_animal_is_bought_only_when_the_goods_it_carries_on_that_load_earn_its_price():
+    t = S['Trading.cs']
+    haul = method_body(t, "public static bool ExecuteHaulage")
+    buy = method_body(t, "private static void BuyPass")
+    supply = method_body(t, "public static void ExecuteResupply")
+    them = method_body(S['Passes.cs'], "internal static Traded BuyThem")
+    left = method_body(S['Passes.cs'], "private static (int units, int cost) UnitsTheHoldLeftBehind")
+    load = method_body(S['Rules.cs'], "internal static int WhatTheNextLoadEarns")
+    en, tr, ru, cn = (spoken(p) for p in [ENGLISH] + list(TRANSLATIONS.values()))
+    return (haul and buy and supply and them and left and load
+            and "private static List<(float weight, int price, int earns)> _leftBehind;" in t
+            and "internal List<(float weight, int price, int earns)> LeftBehind;" in S['Passes.cs']
+            and "if (pass.Reports) _leftBehind = pass.DirectionError ? null : moved.LeftBehind;" in buy
+            and ordered(supply, "_unfitted = default;", "_leftBehind = null;", "if (Options.Current.KeepFoodDays <= 0) return;")
+            and ordered(them, "if (moved.LeftBehind == null) moved.LeftBehind = new List<(float weight, int price, int earns)>();",
+                        "var left = UnitsTheHoldLeftBehind(market, picked.At, good,", "moved.LeftBehind);")
+            and ordered(left, "float resale = TradeMath.Realizable(wouldDraw - drawn, safety);",
+                        "if (!TradeMath.BuyAcceptable(price, resale, s.MinProfitMargin))",
+                        "lots?.Add((good.Weight, price, TradeMath.UnitEarns(resale, price)));", "units++;")
+            and ordered(haul, "var lots = unfitted.food ? null : _leftBehind;", "_leftBehind = null;",
+                        "bool loaded = lots != null && lots.Count > 0;",
+                        "loaded ? float.PositiveInfinity : Options.Current.HaulAnimalPriceTolerance);",
+                        "if (!Herding.AnotherHaulAnimalIsWanted(hauled, each, Options.Current.MaxCargoShare,",
+                        "bool dearer = price > bar;", "if (dearer)",
+                        "int earns = Herding.WhatTheNextLoadEarns(lots, hauled, each, Options.Current.MaxCargoShare,",
+                        "roomLeft, pass.SpendableToFeed(starving) - price);",
+                        "if (!Herding.ItsLoadPaysForIt(price, earns))",
+                        "if (dearer) paidByTheirLoad++;")
+            and haul.count("ItsLoadPaysForIt") == 1 and haul.count("WhatTheNextLoadEarns") == 1
+            and t.count("ItsLoadPaysForIt") == 1 and t.count("WhatTheNextLoadEarns") == 1
+            and ordered(load, "float each = cargoShare > 0f && cargoShare < 1f ? eachAdds * cargoShare : eachAdds;",
+                        "double from = (double)Math.Max(0, hauled) * each + Math.Max(0f, TradeMath.Finite(roomLeft, 0f));",
+                        "double to = from + each;", "if (end > to + LoadSlack) break;",
+                        "spent += Math.Max(0, price);", "if (spent > budget) break;",
+                        "if (end > from + LoadSlack) earns += Math.Max(0, unitEarns);")
+            and "Confidence" not in load and "Conf" not in load
+            and "internal static bool ItsLoadPaysForIt(int price, int loadEarns) => price > 0 && loadEarns >= price;" in S['Rules.cs']
+            and ordered(method_body(S['TradeMath.cs'], "public static int UnitEarns"),
+                        "Math.Floor((double)Finite(realizable, 0f)) - Math.Max(0, buyPrice);", "return earns <= 0d ? 0")
+            and all(one in HERDTESTS for one in
+                    ("A_haul_animal_load_is_the_next_room_of_goods_left_behind_in_the_order_they_were_planned",
+                     "The_room_your_cargo_still_has_is_filled_before_a_haul_animal_load_begins",
+                     "A_haul_animal_load_counts_only_the_goods_the_gold_left_after_it_can_still_buy",
+                     "A_haul_animal_load_is_its_share_of_the_hold_you_let_TradeLord_fill",
+                     "A_haul_animal_over_its_bar_is_paid_for_only_by_a_load_that_earns_its_whole_price"))
+            and all(one in BUYPASSTESTS for one in
+                    ("Each_unit_a_full_cargo_left_behind_is_written_down_with_its_weight_price_and_what_it_would_earn",
+                     "Goods_left_behind_are_written_down_in_the_order_the_buying_pass_took_them"))
+            and "A dearer one is bought only when the goods it carries on that load earn its price." in en['TL428']
+            and "fiyatını karşılıyorsa alınır" in tr['TL428'] and "окупают его цену" in ru['TL428']
+            and "抵得上它的价格时才会买" in cn['TL428']
+            and said_in_every_language('TL428')
+            and "earn its whole price on that one load" in README)
+
+
+chk("2.16.0", "a haul animal over Most it will pay for a haul animal is bought only when the goods a full cargo left behind, as much as it carries, earn its whole price on that load, never asked of one within the bar",
+    a_dearer_haul_animal_is_bought_only_when_the_goods_it_carries_on_that_load_earn_its_price())
 
 print(f"\n{sum(results)}/{len(results)} source checks passed")
 sys.exit(0 if all(results) else 1)

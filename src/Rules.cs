@@ -487,6 +487,31 @@ namespace TradeLord
             return weightToCarry > room;
         }
 
+        internal static int WhatTheNextLoadEarns(IList<(float weight, int price, int earns)> lots, int hauled,
+                                                 float eachAdds, float cargoShare, float roomLeft, int budget)
+        {
+            float each = cargoShare > 0f && cargoShare < 1f ? eachAdds * cargoShare : eachAdds;
+            if (lots == null || TradeMath.Finite(each, 0f) <= 0f || budget <= 0) return 0;
+            double from = (double)Math.Max(0, hauled) * each + Math.Max(0f, TradeMath.Finite(roomLeft, 0f));
+            double to = from + each;
+            double at = 0d;
+            long spent = 0L, earns = 0L;
+            foreach (var (weight, price, unitEarns) in lots)
+            {
+                double end = at + Math.Max(0f, TradeMath.Finite(weight, 0f));
+                if (end > to + LoadSlack) break;
+                spent += Math.Max(0, price);
+                if (spent > budget) break;
+                if (end > from + LoadSlack) earns += Math.Max(0, unitEarns);
+                at = end;
+            }
+            return earns >= int.MaxValue ? int.MaxValue : (int)earns;
+        }
+
+        internal static bool ItsLoadPaysForIt(int price, int loadEarns) => price > 0 && loadEarns >= price;
+
+        private const double LoadSlack = 0.001d;
+
         internal static bool PurseClearsTheFloor(int purse, int floor) => floor <= 0 || purse > floor;
 
         internal static bool PurseClearsTheFloor(int purse, int floor, bool starving) =>

@@ -166,6 +166,7 @@ namespace TradeLord
         private static int _limitThisVisit;
         private static bool _cargoWasFull;
         private static (float weight, int cost, bool food) _unfitted;
+        private static List<(float weight, int price, int earns)> _leftBehind;
         private static Block? _sellStalled;
         private static Block? _buyStalled;
         private static (int units, int gold, int profit, Settlement at) _soldThisRound;
@@ -652,6 +653,7 @@ namespace TradeLord
             }
             _cargoWasFull = false;
             _unfitted = default;
+            _leftBehind = null;
             _sellStalled = null;
             _buyStalled = null;
             _soldThisRound = default;
@@ -2325,6 +2327,7 @@ namespace TradeLord
         public static void ExecuteResupply(Settlement settlement, bool quiet = false, bool aDayFirst = false)
         {
             _unfitted = default;
+            _leftBehind = null;
             if (Options.Current.KeepFoodDays <= 0) return;
             if (FoodWaitsForTheNextMarket(settlement)) return;
             Pass pass = Pass.Open(settlement, quiet);
@@ -2610,16 +2613,29 @@ namespace TradeLord
                 pick = it;
             }
             if (pick == null) return "none is on sale here";
+            string from = WhereTheHaulBarComesFrom(pick, out int bar);
+            return "the cheapest of the " + onSale + " on sale here is " + pick.Name + " at " + cheapest +
+                   ", against a bar of " + bar + ", which Most it will pay for a haul animal sets on " + from;
+        }
+
+        private static string WhereTheHaulBarComesFrom(ItemObject pick, out int bar)
+        {
             var known = LedgerBehavior.Instance?.BestBuy(pick) ?? (null, 0);
             int worth = TradePolicy.UnpaidWorth(pick);
-            int bar = TradeMath.MostToPayOverTheCheapest(worth, Options.Current.HaulAnimalPriceTolerance);
-            string from = known.Item1 == null || known.Item2 <= 0
+            bar = TradeMath.MostToPayOverTheCheapest(worth, Options.Current.HaulAnimalPriceTolerance);
+            return known.Item1 == null || known.Item2 <= 0
                 ? worth + ", its value, as TradeLord knows no price for it"
                 : "the " + worth + " it knows at " + known.Item1.Name + ", about " +
                   Travel.EstimateDaysFromParty(known.Item1).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) +
                   " day(s) away";
-            return "the cheapest of the " + onSale + " on sale here is " + pick.Name + " at " + cheapest +
-                   ", against a bar of " + bar + ", which Most it will pay for a haul animal sets on " + from;
+        }
+
+        private static string ItsLoadFellShort((ItemObject item, int price, int earns) turned)
+        {
+            string from = WhereTheHaulBarComesFrom(turned.item, out int bar);
+            return turned.item.Name + " at " + turned.price + " is over the bar of " + bar +
+                   ", which Most it will pay for a haul animal sets on " + from +
+                   ", and the goods it would carry on this load earn " + turned.earns;
         }
 
         private static (float weight, int cost) FoodTheHoldLeftBehind(Pass pass, ItemRosterElement el, in Good good,
@@ -2968,6 +2984,8 @@ namespace TradeLord
         {
             var unfitted = _unfitted;
             _unfitted = default;
+            var lots = unfitted.food ? null : _leftBehind;
+            _leftBehind = null;
             if (!Options.Current.BuyHaulAnimals || unfitted.weight <= 0f || unfitted.cost <= 0) return false;
             Pass pass = Pass.Open(settlement, quiet);
             if (pass == null) return false;
@@ -3008,12 +3026,15 @@ namespace TradeLord
             int floor = Options.Current.HaulAnimalGoldFloor, purseAtTheFloor = 0, priceAtTheFloor = 0;
             bool pastTheCap = false;
             bool pastTheFloor = false;
+            bool loaded = lots != null && lots.Count > 0;
+            int paidByTheirLoad = 0;
+            (ItemObject item, int price, int earns) turned = default;
 
             var stable = CheapestFirst(pass, it => TradePolicy.MayHaul(it, pass.Locked),
-                                       Options.Current.HaulAnimalPriceTolerance);
+                                       loaded ? float.PositiveInfinity : Options.Current.HaulAnimalPriceTolerance);
             if (stable.Count == 0)
             {
-                Log.Repeatable("haul animal none on sale", settlement.StringId,
+                Log.Repeatable("haul animal none on sale", settlement.StringId + "/" + VisitNumber,
                                "haul animals are left alone at " + settlement.Name + ": " + WhyNoHaulAnimalHere(pass));
                 return false;
             }
@@ -3031,11 +3052,14 @@ namespace TradeLord
                     int countThis = prior.count, spentThis = prior.spent;
                     int held = LedgerBehavior.InAll(pass.Party.ItemRoster, item) +
                                pass.Books.Held(pass.Sim, item.StringId);
+                    int bar = loaded
+                        ? TradeMath.MostToPayOverTheCheapest(TradePolicy.UnpaidWorth(item), Options.Current.HaulAnimalPriceTolerance)
+                        : ceiling;
 
                     while (remaining > 0 && herdRoom > 0)
                     {
                         int price = pass.Price(el.EquipmentElement, selling: false);
-                        if (price <= 0 || price > ceiling) break;
+                        if (price <= 0) break;
                         int purse = Hero.MainHero.Gold + pass.Books.Purse(pass.Sim);
                         if (!Herding.PurseClearsTheFloor(purse - price, floor, starving))
                         {
@@ -3056,6 +3080,17 @@ namespace TradeLord
                             enough = true;
                             break;
                         }
+                        bool dearer = price > bar;
+                        if (dearer)
+                        {
+                            int earns = Herding.WhatTheNextLoadEarns(lots, hauled, each, Options.Current.MaxCargoShare,
+                                                                     roomLeft, pass.SpendableToFeed(starving) - price);
+                            if (!Herding.ItsLoadPaysForIt(price, earns))
+                            {
+                                if (turned.item == null) turned = (item, price, earns);
+                                break;
+                            }
+                        }
 
                         bool overTheCap = starving && pass.WouldReachYourReserve(price);
                         bool underTheFloor = starving && !Herding.PurseClearsTheFloor(purse - price, floor);
@@ -3075,6 +3110,7 @@ namespace TradeLord
                             pass.Books.NoteBought(item.StringId, price);
                         }
                         hauled++;
+                        if (dearer) paidByTheirLoad++;
                         remaining--;
                         herdRoom--;
                         countThis++;
@@ -3094,6 +3130,9 @@ namespace TradeLord
                                    "haul animals are left alone at " + settlement.Name + ": the cheapest, at " +
                                    priceAtTheFloor + ", would leave your purse at " + (purseAtTheFloor - priceAtTheFloor) +
                                    ", not above the " + floor + " set in Gold before it buys a haul animal");
+                else if (turned.item != null)
+                    Log.Repeatable("haul animal over the bar", settlement.StringId + "/" + VisitNumber,
+                                   "haul animals are left alone at " + settlement.Name + ": " + ItsLoadFellShort(turned));
                 return false;
             }
 
@@ -3111,6 +3150,11 @@ namespace TradeLord
                           ? (pastTheCap ? ", and" : ", as your party has less than a day of its own food,") +
                             " below Gold before it buys a haul animal"
                           : "") +
+                      (paidByTheirLoad > 0
+                          ? ", " + paidByTheirLoad + " of them over Most it will pay for a haul animal as the goods " +
+                            "each carries on this load earn its price"
+                          : "") +
+                      (turned.item != null ? ", and passed over the next, as " + ItsLoadFellShort(turned) : "") +
                       (floored
                           ? ", stopping there as the next, at " + priceAtTheFloor + ", would leave your purse at " +
                             (purseAtTheFloor - priceAtTheFloor) + ", not above the " + floor +
@@ -3133,6 +3177,7 @@ namespace TradeLord
         private static void BuyPass(Pass pass, string label, string what, string named, string why)
         {
             _unfitted = default;
+            _leftBehind = null;
             if (pass == null) return;
 
             pass.Capture();
@@ -3167,6 +3212,7 @@ namespace TradeLord
                 _unfitted = pass.DirectionError
                     ? default
                     : (moved.Unfitted, moved.UnfittedCost, false);
+            if (pass.Reports) _leftBehind = pass.DirectionError ? null : moved.LeftBehind;
 
             int spent = pass.Spent(moved.SimGold);
             if (bought > 0)

@@ -810,6 +810,47 @@ namespace TradeLord.Tests
         }
 
         [Fact]
+        public void Each_unit_a_full_cargo_left_behind_is_written_down_with_its_weight_price_and_what_it_would_earn()
+        {
+            var market = new FakeMarket { Cargo = 1.5f };
+            Stall iron = market.Add(Cargo("iron", weight: 1f), amount: 10);
+            iron.Step = 10;
+            iron.ResaleStep = 5;
+            Traded moved = BuyAll(market);
+            Assert.Equal(1, moved.Units);
+            Assert.NotNull(moved.LeftBehind);
+            Assert.Equal((int)moved.Unfitted, moved.LeftBehind.Count);
+            int cost = 0;
+            for (int i = 0; i < moved.LeftBehind.Count; i++)
+            {
+                var (weight, price, earns) = moved.LeftBehind[i];
+                int resale = 200 - 5 * (i + 1);
+                Assert.Equal(1f, weight, 3);
+                Assert.Equal(110 + 10 * i, price);
+                Assert.Equal(TradeMath.UnitEarns(TradeMath.Realizable(resale, market.Rules.ResaleSafetyFactor), price), earns);
+                if (i > 0) Assert.True(earns < moved.LeftBehind[i - 1].earns);
+                cost += price;
+            }
+            Assert.Equal(moved.UnfittedCost, cost);
+        }
+
+        [Fact]
+        public void Goods_left_behind_are_written_down_in_the_order_the_buying_pass_took_them()
+        {
+            var market = new FakeMarket { Cargo = 0.5f };
+            market.Add(Cargo("velvet", weight: 1f), amount: 2, price: 100, resale: 400);
+            market.Add(Cargo("clay", weight: 1f), amount: 2, price: 10, resale: 30);
+            Traded moved = BuyAll(market);
+            Assert.Equal(0, moved.Units);
+            Assert.Equal(4, moved.LeftBehind.Count);
+            Assert.Equal(100, moved.LeftBehind[0].price);
+            Assert.Equal(100, moved.LeftBehind[1].price);
+            Assert.Equal(10, moved.LeftBehind[2].price);
+            Assert.Equal(10, moved.LeftBehind[3].price);
+            Assert.True(moved.LeftBehind[0].earns > moved.LeftBehind[2].earns);
+        }
+
+        [Fact]
         public void A_pass_the_cargo_never_stopped_leaves_nothing_behind_for_want_of_room()
         {
             var market = new FakeMarket { Purse = 250 };

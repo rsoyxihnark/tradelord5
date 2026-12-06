@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TradeLord;
 using Xunit;
 
@@ -77,6 +78,89 @@ namespace TradeLord.Tests
             Assert.Equal(6, HaulAnimalsBought(5000, 150, 100f, 0.5f, 0f, 300f, 800));
             Assert.Equal(0, HaulAnimalsBought(150, 150, 100f, 1f, 0f, 300f, 800));
             Assert.Equal(0, HaulAnimalsBought(5000, 150, 100f, 1f, 0f, 0f, 800));
+        }
+
+        private static List<(float weight, int price, int earns)> Lots(params (float weight, int price, int earns)[] units) =>
+            new List<(float weight, int price, int earns)>(units);
+
+        private static List<(float weight, int price, int earns)> TenAlike(int count, int price, int earns)
+        {
+            var lots = new List<(float weight, int price, int earns)>();
+            for (int i = 0; i < count; i++) lots.Add((10f, price, earns));
+            return lots;
+        }
+
+        [Fact]
+        public void A_haul_animal_load_is_the_next_room_of_goods_left_behind_in_the_order_they_were_planned()
+        {
+            var lots = Lots((10f, 50, 60), (10f, 50, 60), (10f, 50, 20), (10f, 50, 20));
+            Assert.Equal(120, Herding.WhatTheNextLoadEarns(lots, 0, 20f, 1f, 0f, 100000));
+            Assert.Equal(40, Herding.WhatTheNextLoadEarns(lots, 1, 20f, 1f, 0f, 100000));
+            Assert.Equal(0, Herding.WhatTheNextLoadEarns(lots, 2, 20f, 1f, 0f, 100000));
+        }
+
+        [Fact]
+        public void The_room_your_cargo_still_has_is_filled_before_a_haul_animal_load_begins()
+        {
+            var lots = Lots((10f, 50, 60), (10f, 50, 60), (10f, 50, 20), (10f, 50, 20));
+            Assert.Equal(80, Herding.WhatTheNextLoadEarns(lots, 0, 20f, 1f, 10f, 100000));
+            Assert.Equal(40, Herding.WhatTheNextLoadEarns(lots, 0, 20f, 1f, 20f, 100000));
+            Assert.Equal(120, Herding.WhatTheNextLoadEarns(lots, 0, 20f, 1f, -5f, 100000));
+        }
+
+        [Fact]
+        public void A_haul_animal_load_counts_only_the_goods_the_gold_left_after_it_can_still_buy()
+        {
+            var lots = TenAlike(6, 100, 50);
+            Assert.Equal(150, Herding.WhatTheNextLoadEarns(lots, 0, 30f, 1f, 0f, 300));
+            Assert.Equal(100, Herding.WhatTheNextLoadEarns(lots, 0, 30f, 1f, 0f, 299));
+            Assert.Equal(50, Herding.WhatTheNextLoadEarns(lots, 1, 30f, 1f, 0f, 400));
+            Assert.Equal(0, Herding.WhatTheNextLoadEarns(lots, 1, 30f, 1f, 0f, 300));
+            Assert.Equal(0, Herding.WhatTheNextLoadEarns(lots, 0, 30f, 1f, 0f, 0));
+        }
+
+        [Fact]
+        public void A_haul_animal_load_is_its_share_of_the_hold_you_let_TradeLord_fill()
+        {
+            var lots = TenAlike(10, 10, 30);
+            Assert.Equal(300, Herding.WhatTheNextLoadEarns(lots, 0, 100f, 1f, 0f, 100000));
+            Assert.Equal(150, Herding.WhatTheNextLoadEarns(lots, 0, 100f, 0.5f, 0f, 100000));
+            Assert.Equal(150, Herding.WhatTheNextLoadEarns(lots, 1, 100f, 0.5f, 0f, 100000));
+        }
+
+        [Fact]
+        public void A_good_too_heavy_for_one_haul_animal_load_ends_that_load()
+        {
+            var lots = Lots((10f, 50, 40), (25f, 50, 500), (10f, 50, 40));
+            Assert.Equal(40, Herding.WhatTheNextLoadEarns(lots, 0, 20f, 1f, 0f, 100000));
+        }
+
+        [Fact]
+        public void Nothing_left_behind_or_an_animal_that_carries_nothing_gives_a_load_that_earns_nothing()
+        {
+            Assert.Equal(0, Herding.WhatTheNextLoadEarns(null, 0, 100f, 1f, 0f, 100000));
+            Assert.Equal(0, Herding.WhatTheNextLoadEarns(Lots(), 0, 100f, 1f, 0f, 100000));
+            Assert.Equal(0, Herding.WhatTheNextLoadEarns(TenAlike(3, 10, 30), 0, 0f, 1f, 0f, 100000));
+            Assert.Equal(0, Herding.WhatTheNextLoadEarns(TenAlike(3, 10, 30), 0, float.NaN, 1f, 0f, 100000));
+        }
+
+        [Fact]
+        public void A_haul_animal_over_its_bar_is_paid_for_only_by_a_load_that_earns_its_whole_price()
+        {
+            Assert.True(Herding.ItsLoadPaysForIt(152, 603));
+            Assert.True(Herding.ItsLoadPaysForIt(162, 162));
+            Assert.False(Herding.ItsLoadPaysForIt(158, 40));
+            Assert.False(Herding.ItsLoadPaysForIt(277, 276));
+            Assert.False(Herding.ItsLoadPaysForIt(0, 500));
+        }
+
+        [Fact]
+        public void A_unit_left_behind_earns_what_it_would_sell_for_less_what_it_would_cost_and_never_below_nothing()
+        {
+            Assert.Equal(70, TradeMath.UnitEarns(170.9f, 100));
+            Assert.Equal(0, TradeMath.UnitEarns(90f, 100));
+            Assert.Equal(0, TradeMath.UnitEarns(float.NaN, 100));
+            Assert.Equal(200, TradeMath.UnitEarns(200f, 0));
         }
 
         [Fact]

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.16.0
+
+- Buy haul animals now buys one over Most it will pay for a haul animal when the goods it carries on that load earn its whole price
+- The hint for Most it will pay for a haul animal now says a dearer one is bought when its load earns its price, in every language
+- TradeLord.log now names a haul animal turned down for its price, the bar it missed and what the goods it would carry would earn
+- TradeLord.log now says how many haul animals were bought past Most it will pay for a haul animal because their load earned their price
+- TradeLord.log now writes on every visit why no haul animal was on sale or cheap enough, not only on the first of several visits in a row
+
 ## 2.15.0
 
 - In the Sold line, only the +N Trade XP now shows in red, and the rest of the line keeps its colour
