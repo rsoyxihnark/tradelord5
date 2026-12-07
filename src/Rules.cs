@@ -207,6 +207,16 @@ namespace TradeLord
         internal static bool AGreatBuyFromWaits(float waitingRate, float rateYouHave) =>
             waitingRate > 0f && waitingRate > rateYouHave * AWaitingBuyFromBeatsWhatYouHaveBy;
 
+        internal static float ShareTheShelfStillHolds(int planned, int onArrival)
+        {
+            if (planned <= 0) return 1f;
+            if (onArrival <= 0) return 0f;
+            return onArrival >= planned ? 1f : (float)onArrival / planned;
+        }
+
+        internal static bool TheShelfDroppedIt(bool keptAsScanned, bool keptOnTheShelf) =>
+            keptAsScanned && !keptOnTheShelf;
+
         internal static bool TheFigureOnTheWayInScores(string site, string markedId, string wayInId, long wayInValue) =>
             site != null && site != markedId && site == wayInId && wayInValue > 0L;
 

@@ -26075,5 +26075,53 @@ def game_text_in_the_logs_is_written_without_markup_and_one_haul_line_a_visit():
 chk("2.16.1", "TradeLord.log and the Test Autopilot log write game messages and events without the coin icon markup, and why no haul animal was bought once a visit",
     game_text_in_the_logs_is_written_without_markup_and_one_haul_line_a_visit())
 
+
+def the_map_marker_drops_a_buy_from_whose_shelf_runs_short_on_the_road():
+    m = S['Marker.cs']
+    show = method_body(m, "private static string TheBuyTownToShow")
+    holds = method_body(m, "private static float WhatTheShelfStillHolds")
+    letgo = method_body(m, "private static string TheShelfLetItGo")
+    plan = S['Plan.cs']
+    return (show and holds and letgo
+            and ordered(show, "var asScanned = new List<(string from, string to, float profit, float days)>();",
+                        "float profit = atConf ? r.TotalProfit * r.Confidence * r.Trust : r.TotalProfit;",
+                        "float holds = WhatTheShelfStillHolds(r, ride, shelfShort);",
+                        "if (!held && r.From != target) asScanned.Add((r.From.StringId, r.To.StringId, profit, days));",
+                        "(held ? waiting : r.From == target ? own : rows).Add((r.From.StringId, r.To.StringId, profit * holds, days));",
+                        "var best = Marks.BestPlaceToGo(rows, sold, _buyMark?.StringId);",
+                        "string emptied = TheShelfLetItGo(",
+                        "if (emptied != null) return emptied;",
+                        "if (best.from == null)")
+            and ordered(holds, "if (!Options.Current.Omniscient || r.Item == null || r.Quantity <= 0) return 1f;",
+                        "int now = LedgerBehavior.StockOf(r.From, r.Item) - (r.From.IsVillage ? 1 : 0);",
+                        "int onArrival = TradeMath.StockAfterShift(now, Forecast.UnitsLanding(r.From, r.Item, ride),",
+                        "Forecast.UnitsLeaving(r.From, r.Item, ride));",
+                        "float share = Marks.ShareTheShelfStillHolds(r.Quantity, onArrival);")
+            and ordered(letgo, "if (shown == null || shortOf.Count == 0) return null;",
+                        "if (best.from != null && best.from != shown.StringId) return null;",
+                        "var scanned = Marks.BestPlaceToGo(asScanned, sold, shown.StringId);",
+                        "if (!Marks.TheShelfDroppedIt(keptAsScanned, keptOnTheShelf)) return null;",
+                        "int droppedBefore = _buyFromsDropped;", "string said = LetTheBuyMarkGo(target,",
+                        "if (_buyFromsDropped > droppedBefore) _buyFromsShelfShort++;", "return said;")
+            and m.count("_buyFromsShelfShort++;") == 1
+            and show.count("profit * holds") == 1 and show.count("asScanned.Add(") == 1
+            and all(one in plan for one in
+                    ("onTheShelfNow = LedgerBehavior.StockOf(from, item) - (at.Here ? _books.Stocked(_sim, id) : 0) -\n"
+                     "                                (from.IsVillage ? 1 : 0);",
+                     "shelf = TradeMath.StockAfterShift(onTheShelfNow,\n"
+                     "                            Forecast.UnitsLanding(from, item, toBuy),\n"
+                     "                            Forecast.UnitsLeaving(from, item, toBuy));"))
+            and '" of them as the shelf there ran short; "' in method_body(m, "internal static void SayHowItHeldToday()")
+            and "_buyFromsShelfShort = 0;" in method_body(m, "internal static void SayHowItHeldToday()")
+            and "_buyFromsShelfShort = 0;" in method_body(m, "internal static void Forget()")
+            and all(one in BUYMARKTESTS for one in
+                    ("A_route_counts_only_the_share_of_its_units_the_shelf_will_still_hold",
+                     "Only_a_Buy_From_the_scan_would_keep_and_the_shelf_would_not_is_dropped_for_the_shelf",
+                     "The_Onira_Buy_From_gives_way_once_its_shelf_is_bought_out_on_the_road")))
+
+
+chk("2.17.0", "with Live world prices on, the map marker reads a Buy From's shelf every hour on the road the way the route scan does, and drops the Buy From once the goods the TradeLord ledger's route would buy there will be gone",
+    the_map_marker_drops_a_buy_from_whose_shelf_runs_short_on_the_road())
+
 print(f"\n{sum(results)}/{len(results)} source checks passed")
 sys.exit(0 if all(results) else 1)

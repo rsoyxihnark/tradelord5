@@ -351,6 +351,7 @@ namespace TradeLord
             _beatenOnTheRoad.Clear();
             _atAGate = _gatePending = false;
             _moves = _secondHourMoves = _comebacksHeld = _comebacksLetThrough = _buyFromsTaken = _buyFromsDropped = 0;
+            _buyFromsShelfShort = 0;
             _turnedAwayHours = 0f;
             _walkedInto = null;
             _markedOnTheWayIn = null;
@@ -653,6 +654,7 @@ namespace TradeLord
         private static readonly Dictionary<string, int> _beatenOnTheRoad = new Dictionary<string, int>(System.StringComparer.Ordinal);
         private static bool _atAGate, _gatePending;
         private static int _moves, _secondHourMoves, _comebacksHeld, _comebacksLetThrough, _buyFromsTaken, _buyFromsDropped;
+        private static int _buyFromsShelfShort;
         private static int _gateWaits, _gateWaitHour = -1, _gateWeighHour = -1;
         private static float _turnedAwayHours;
 
@@ -667,12 +669,14 @@ namespace TradeLord
                 Log.Write("marker today: " + _moves + " move(s), " + _secondHourMoves + " of them beaten for a second " +
                           "hour on the road with the same cargo; " + _comebacksHeld + " hour(s) it held back a comeback to a market " +
                           "it left on the road and " + _comebacksLetThrough + " comeback(s) let through; " + _buyFromsTaken + " Buy From(s) taken up " +
-                          "and " + _buyFromsDropped + " dropped before you got there; " + _gateWaits + " hour(s) a new " +
+                          "and " + _buyFromsDropped + " dropped before you got there, " + _buyFromsShelfShort +
+                          " of them as the shelf there ran short; " + _gateWaits + " hour(s) a new " +
                           "Buy From earning half again as much as what the map marker offered waited for you to enter " +
                           "or leave a market; and " +
                           _turnedAwayHours.ToString("0.#", CultureInfo.InvariantCulture) +
                           " h of rides you turned away from");
             _moves = _secondHourMoves = _comebacksHeld = _comebacksLetThrough = _buyFromsTaken = _buyFromsDropped = 0;
+            _buyFromsShelfShort = 0;
             _gateWaits = 0;
             _turnedAwayHours = 0f;
             Shadow.SayHowItHeldToday();
@@ -957,6 +961,8 @@ namespace TradeLord
             int hourNow = (int)CampaignTime.Now.ToHours;
             bool weighTheWaiting = Options.Current.ExtendedDebugLogging && hourNow != _gateWeighHour;
             bool heldAtTheGate = false;
+            var shelfShort = new List<string>();
+            var asScanned = new List<(string from, string to, float profit, float days)>();
             foreach (TradeRoute r in scan.rows)
             {
                 if (r?.From == null || r.To == null || r.Leg == null || r.TotalProfit <= 0) continue;
@@ -977,7 +983,9 @@ namespace TradeLord
                 float days = ride + Travel.EstimateDaysBetween(r.From, r.To, ride);
                 if (TradeMath.OutOfReach(days) || !LedgerBehavior.WithinTravelCeiling(r.To, days)) continue;
                 float profit = atConf ? r.TotalProfit * r.Confidence * r.Trust : r.TotalProfit;
-                (held ? waiting : r.From == target ? own : rows).Add((r.From.StringId, r.To.StringId, profit, days));
+                float holds = WhatTheShelfStillHolds(r, ride, shelfShort);
+                if (!held && r.From != target) asScanned.Add((r.From.StringId, r.To.StringId, profit, days));
+                (held ? waiting : r.From == target ? own : rows).Add((r.From.StringId, r.To.StringId, profit * holds, days));
             }
             if (weighTheWaiting && heldAtTheGate)
             {
@@ -993,6 +1001,8 @@ namespace TradeLord
                 if (waits.from != null && Marks.AGreatBuyFromWaits(waits.rate, youHave)) CountAGateWait();
             }
             var best = Marks.BestPlaceToGo(rows, sold, _buyMark?.StringId);
+            string emptied = TheShelfLetItGo(target, how.Days, best, asScanned, own, sold, party, cargo, pressure, shelfShort);
+            if (emptied != null) return emptied;
             if (best.from == null)
                 return heldAtTheGate
                     ? NoBuyFrom(target, "gate", "the TradeLord ledger has no route left in reach that may be taken up on the road, " +
@@ -1039,6 +1049,49 @@ namespace TradeLord
                    best.rate.ToString("0") + " profit a day, " + selling +
                    (target == null ? "" : "; the market it would sell your cargo at is still " + target.Name) +
                    "; the route scan is " + age + " hour(s) old";
+        }
+
+        private static float WhatTheShelfStillHolds(TradeRoute r, float ride, List<string> shortOf)
+        {
+            if (!Options.Current.Omniscient || r.Item == null || r.Quantity <= 0) return 1f;
+            int now = LedgerBehavior.StockOf(r.From, r.Item) - (r.From.IsVillage ? 1 : 0);
+            int onArrival = TradeMath.StockAfterShift(now, Forecast.UnitsLanding(r.From, r.Item, ride),
+                                                      Forecast.UnitsLeaving(r.From, r.Item, ride));
+            float share = Marks.ShareTheShelfStillHolds(r.Quantity, onArrival);
+            if (share < 1f && r.From == _buyMark)
+            {
+                string said = r.Item.Name + " " + onArrival + " of the " + r.Quantity + " planned";
+                if (!shortOf.Contains(said)) shortOf.Add(said);
+            }
+            return share;
+        }
+
+        private static string TheShelfLetItGo(Settlement target, float sellDays,
+            (string from, string to, float profit, float sold, float days, float rate, int rows) best,
+            List<(string from, string to, float profit, float days)> asScanned,
+            List<(string from, string to, float profit, float days)> own,
+            Dictionary<string, (float rate, float earned)> sold, MobileParty party,
+            List<(EquipmentElement item, int amount, int worth, TradeMath.DearFirst floors)> cargo,
+            Dictionary<Settlement, int> pressure, List<string> shortOf)
+        {
+            Settlement shown = _buyMark;
+            if (shown == null || shortOf.Count == 0) return null;
+            if (best.from != null && best.from != shown.StringId) return null;
+            if (target != null && !sold.ContainsKey(target.StringId))
+                sold[target.StringId] = WhatYourCargoEarnsThere(target, sellDays, party, cargo, pressure);
+            float sellRate = target == null ? 0f : sold[target.StringId].rate;
+            var mine = Marks.BestPlaceToGo(own, sold, null);
+            float sell = mine.from != null && mine.rate > sellRate ? mine.rate : sellRate;
+            var scanned = Marks.BestPlaceToGo(asScanned, sold, shown.StringId);
+            bool keptAsScanned = scanned.from == shown.StringId && Marks.ShowsTheBuyTown(scanned.rate, sell, true);
+            bool keptOnTheShelf = best.from == shown.StringId && Marks.ShowsTheBuyTown(best.rate, sell, true);
+            if (!Marks.TheShelfDroppedIt(keptAsScanned, keptOnTheShelf)) return null;
+            int droppedBefore = _buyFromsDropped;
+            string said = LetTheBuyMarkGo(target, "by the time you get there, the shelf at " + shown.Name +
+                                                  " will hold too little of what the TradeLord ledger's route would buy there: " +
+                                                  string.Join(", ", shortOf));
+            if (_buyFromsDropped > droppedBefore) _buyFromsShelfShort++;
+            return said;
         }
 
         private static float ARideToBuyFrom(Settlement s, MobileParty party)

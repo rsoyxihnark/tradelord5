@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.17.0
+
+- With Live world prices on, the map marker now drops a Buy From on the road once its goods will be gone before you get there
+- TradeLord.log now names the goods a Buy From's shelf will run short of when the map marker drops it for that
+- TradeLord.log's daily marker line now says how many Buy Froms were dropped because their shelf ran short
+
 ## 2.16.1
 
 - Fixed TradeLord.log blaming a route from another market when a TradeLord ledger route was left off on arrival because the shelf ran out

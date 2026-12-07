@@ -255,6 +255,59 @@ namespace TradeLord.Tests
         }
 
         [Fact]
+        public void A_route_counts_only_the_share_of_its_units_the_shelf_will_still_hold()
+        {
+            Assert.Equal(0f, Marks.ShareTheShelfStillHolds(4, 0));
+            Assert.Equal(0f, Marks.ShareTheShelfStillHolds(4, -1));
+            Assert.Equal(0.2f, Marks.ShareTheShelfStillHolds(10, 2), 4);
+            Assert.Equal(1f, Marks.ShareTheShelfStillHolds(10, 10));
+            Assert.Equal(1f, Marks.ShareTheShelfStillHolds(10, 15));
+            Assert.Equal(1f, Marks.ShareTheShelfStillHolds(0, 0));
+        }
+
+        [Fact]
+        public void Only_a_Buy_From_the_scan_would_keep_and_the_shelf_would_not_is_dropped_for_the_shelf()
+        {
+            Assert.True(Marks.TheShelfDroppedIt(true, false));
+            Assert.False(Marks.TheShelfDroppedIt(true, true));
+            Assert.False(Marks.TheShelfDroppedIt(false, false));
+            Assert.False(Marks.TheShelfDroppedIt(false, true));
+        }
+
+        [Fact]
+        public void The_Onira_Buy_From_gives_way_once_its_shelf_is_bought_out_on_the_road()
+        {
+            var sold = new Dictionary<string, (float rate, float earned)> { ["onira"] = (257f, 668f) };
+            float[] planned = { 709f, 444f, 157f, 57f };
+            int[] units = { 4, 10, 11, 3 };
+            List<(string from, string to, float profit, float days)> OnTheShelf(params int[] onArrival)
+            {
+                var rows = Rows();
+                for (int i = 0; i < planned.Length; i++)
+                    rows.Add(("onira", "danustica", planned[i] * Marks.ShareTheShelfStillHolds(units[i], onArrival[i]), 2.6f));
+                return rows;
+            }
+
+            var scanned = Marks.BestPlaceToGo(OnTheShelf(4, 10, 11, 3), sold, "onira");
+            Assert.Equal("onira", scanned.from);
+            Assert.True(Marks.ShowsTheBuyTown(scanned.rate, 383f, true));
+
+            var boughtOut = Marks.BestPlaceToGo(OnTheShelf(0, 0, 0, 0), sold, "onira");
+            Assert.Null(boughtOut.from);
+
+            var velvetGone = Marks.BestPlaceToGo(OnTheShelf(0, 10, 11, 3), sold, "onira");
+            Assert.Equal("onira", velvetGone.from);
+            Assert.True(Marks.ShowsTheBuyTown(velvetGone.rate, 383f, true));
+
+            var silverLeft = Marks.BestPlaceToGo(OnTheShelf(0, 0, 11, 3), sold, "onira");
+            Assert.True(Marks.ShowsTheBuyTown(silverLeft.rate, 383f, true));
+
+            var silkLeft = Marks.BestPlaceToGo(OnTheShelf(0, 0, 0, 3), sold, "onira");
+            Assert.Equal("onira", silkLeft.from);
+            Assert.False(Marks.ShowsTheBuyTown(silkLeft.rate, 383f, true));
+        }
+
+        [Fact]
         public void A_Staged_Trading_deal_is_scored_on_the_figure_the_marker_held_as_you_walked_in()
         {
             Assert.True(Marks.TheFigureOnTheWayInScores("lageta", "jaculan", "lageta", 7552L));
