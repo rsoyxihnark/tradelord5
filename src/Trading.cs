@@ -3029,6 +3029,7 @@ namespace TradeLord
             bool loaded = lots != null && lots.Count > 0;
             int paidByTheirLoad = 0;
             (ItemObject item, int price, int earns) turned = default;
+            (ItemObject item, int price, int left) unpaid = default;
 
             var stable = CheapestFirst(pass, it => TradePolicy.MayHaul(it, pass.Locked),
                                        loaded ? float.PositiveInfinity : Options.Current.HaulAnimalPriceTolerance);
@@ -3069,7 +3070,12 @@ namespace TradeLord
                             enough = true;
                             break;
                         }
-                        if (pass.WouldReachYourReserveToFeed(price, starving)) break;
+                        if (pass.WouldReachYourReserveToFeed(price, starving))
+                        {
+                            if (unpaid.item == null)
+                                unpaid = (item, price, pass.SpendableToFeed(starving));
+                            break;
+                        }
                         if (WhatCapsAGood(good, price, (countThis, spentThis), held, HoldShareOff) != Block.None) break;
                         if (settlement.IsVillage && remaining <= 1) break;
                         float stillToCarry = TradeMath.WeightTheBudgetCanStillBuy(unfitted.weight, unfitted.cost,
@@ -3133,6 +3139,11 @@ namespace TradeLord
                 else if (turned.item != null)
                     Log.Repeatable("haul animal this visit", settlement.StringId + "/" + VisitNumber,
                                    "haul animals are left alone at " + settlement.Name + ": " + ItsLoadFellShort(turned));
+                else if (unpaid.item != null)
+                    Log.Repeatable("haul animal this visit", settlement.StringId + "/" + VisitNumber,
+                                   "haul animals are left alone at " + settlement.Name + ": " +
+                                   Herding.WhatIsLeftCannotPayFor(Tongue.Named(unpaid.item.Name, unpaid.item.StringId),
+                                                                  unpaid.price, unpaid.left, starving));
                 return false;
             }
 

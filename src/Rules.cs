@@ -520,6 +520,12 @@ namespace TradeLord
 
         internal static bool ItsLoadPaysForIt(int price, int loadEarns) => price > 0 && loadEarns >= price;
 
+        internal static string WhatIsLeftCannotPayFor(string animal, int price, int left, bool starving) =>
+            "the " + Math.Max(0, left) + " gold " +
+            (starving ? "your purse holds above what TradeLord holds back"
+                      : "left to spend on this visit, within Max spend per visit and what TradeLord holds back,") +
+            " cannot pay for " + animal + " at " + price + ", the cheapest it would buy here";
+
         private const double LoadSlack = 0.001d;
 
         internal static bool PurseClearsTheFloor(int purse, int floor) => floor <= 0 || purse > floor;

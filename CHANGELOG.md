@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.17.2
+
+- Fixed TradeLord.log saying nothing when no haul animal was bought because the gold left to spend on that visit could not pay for one
+
 ## 2.17.1
 
 - Fixed TradeLord.log writing code names such as ThinLot instead of a plain reason when a TradeLord ledger route was left off on arrival

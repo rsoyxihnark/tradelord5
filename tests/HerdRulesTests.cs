@@ -155,6 +155,18 @@ namespace TradeLord.Tests
         }
 
         [Fact]
+        public void A_haul_animal_the_gold_left_cannot_pay_for_is_said_with_both_sums()
+        {
+            Assert.Equal("the 73 gold left to spend on this visit, within Max spend per visit and what TradeLord " +
+                         "holds back, cannot pay for Sumpter Horse at 123, the cheapest it would buy here",
+                         Herding.WhatIsLeftCannotPayFor("Sumpter Horse", 123, 73, false));
+            Assert.Equal("the 40 gold your purse holds above what TradeLord holds back cannot pay for Mule at 125, " +
+                         "the cheapest it would buy here",
+                         Herding.WhatIsLeftCannotPayFor("Mule", 125, 40, true));
+            Assert.StartsWith("the 0 gold left to spend", Herding.WhatIsLeftCannotPayFor("Mule", 125, -9, false));
+        }
+
+        [Fact]
         public void A_unit_left_behind_earns_what_it_would_sell_for_less_what_it_would_cost_and_never_below_nothing()
         {
             Assert.Equal(70, TradeMath.UnitEarns(170.9f, 100));

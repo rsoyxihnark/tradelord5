@@ -6193,7 +6193,12 @@ def the_larder_and_the_stable_leave_the_gold_reserve_whole():
             '                                             : "buying it would reach your gold reserve or spending cap";\n'
             '                            break;\n'
             '                        }' in larder
-            and "if (pass.WouldReachYourReserveToFeed(price, starving)) break;" in stable
+            and 'if (pass.WouldReachYourReserveToFeed(price, starving))\n'
+                        '                        {\n'
+                        '                            if (unpaid.item == null)\n'
+                        '                                unpaid = (item, price, pass.SpendableToFeed(starving));\n'
+                        '                            break;\n'
+                        '                        }' in stable
             and "price >= Spendable()" in reserve
             and "price >= SpendableToFeed(starving)" in between(S['Trading.cs'], "internal bool WouldReachYourReserveToFeed", ";")
             and "starving ? PurseForTheirOffer(books, sim) : Spendable(books, sim)" in
@@ -6201,12 +6206,14 @@ def the_larder_and_the_stable_leave_the_gold_reserve_whole():
             and "pass.Spendable()" not in larder
             and "pass.Spendable()" not in stable
             and "pass.SpendableToFeed(starving)" not in re.sub(
+                r'unpaid = \(item, price, pass\.SpendableToFeed\(starving\)\);',
+                '', re.sub(
                 r'Herding\.WhatTheNextLoadEarns\(lots, hauled, each, Options\.Current\.MaxCargoShare,\s*'
                 r'roomLeft, pass\.SpendableToFeed\(starving\) - price\)',
                 '', re.sub(
                 r'TradeMath\.(?:WeightTheBudgetCanStillBuy\(unfitted\.weight|ProfitTheBudgetCanStillBuy\(unfitted\.profit), '
                 r'unfitted\.cost,\s*pass\.SpendableToFeed\(starving\)( - price)?\)',
-                '', stable))
+                '', stable)))
             and "if (price > pass.Spendable()) break;" not in S['Trading.cs']
             and "if (price > budget) return Block.BudgetSpent;" in capped
             and "only a missing day may dip below your reserve" in re.search(r'\{=TL321\}([^"]*)"', M).group(1)
@@ -10263,7 +10270,7 @@ def nothing_reads_a_name_without_asking_whether_it_has_one():
                 continue
             return False
     return (read == 7
-            and ALL.count("Tongue.Named(") == 55
+            and ALL.count("Tongue.Named(") == 56
             and 'return adding + " " + Tongue.Named(el.Item.Name, el.Item.StringId) + " as #" + first +'
                 in method_body(S['Ledger.cs'], "private string WriteDownFree")
             and "if (adding <= 0 || el.Item == null) return null;" in method_body(S['Ledger.cs'], "private string WriteDownFree")
@@ -13360,7 +13367,12 @@ def a_haul_animal_is_bought_only_for_what_a_full_cargo_left_behind_and_the_gold_
                         '" over what TradeLord may fill, so none is bought to carry what it left behind");\n'
                         '                return false;',
                         "if (pass.DirectionError || enough) break;",
-                        "if (pass.WouldReachYourReserveToFeed(price, starving)) break;",
+                        'if (pass.WouldReachYourReserveToFeed(price, starving))\n'
+                        '                        {\n'
+                        '                            if (unpaid.item == null)\n'
+                        '                                unpaid = (item, price, pass.SpendableToFeed(starving));\n'
+                        '                            break;\n'
+                        '                        }',
                         "float stillToCarry = TradeMath.WeightTheBudgetCanStillBuy(unfitted.weight, unfitted.cost,",
                         "pass.SpendableToFeed(starving) - price);",
                         "if (!Herding.AnotherHaulAnimalIsWanted(hauled, each, Options.Current.MaxCargoShare,",
@@ -13875,12 +13887,18 @@ def a_haul_animal_is_never_bought_if_it_would_take_the_purse_down_to_its_floor()
                         "if (price <= 0) break;",
                         "int purse = Hero.MainHero.Gold + pass.Books.Purse(pass.Sim);",
                         "if (!Herding.PurseClearsTheFloor(purse - price, floor, starving))",
-                        "if (pass.WouldReachYourReserveToFeed(price, starving)) break;")
+                        'if (pass.WouldReachYourReserveToFeed(price, starving))\n'
+                        '                        {\n'
+                        '                            if (unpaid.item == null)\n'
+                        '                                unpaid = (item, price, pass.SpendableToFeed(starving));\n'
+                        '                            break;\n'
+                        '                        }')
             and ordered(haul, "if (hauled <= 0)", "if (floored)",
                         'Log.Repeatable("haul animal floor after paying", settlement.StringId,',
                         '", would leave your purse at " + (purseAtTheFloor - priceAtTheFloor) +',
                         '" set in Gold before it buys a haul animal");\n                else if (turned.item != null)',
-                        'ItsLoadFellShort(turned));\n                return false;\n            }')
+                        'ItsLoadFellShort(turned));\n                else if (unpaid.item != null)',
+                        'unpaid.price, unpaid.left, starving));\n                return false;\n            }')
             and said in spoken(ENGLISH)['TL426']
             and said in M
             and said_in_every_language('TL426')
@@ -16465,7 +16483,7 @@ def the_haul_animal_and_food_passes_say_why_they_bought_nothing():
     return (haul and food
             and all(one in haul for one in ('Log.Repeatable("haul animal herd", settlement.StringId,',
                                             'Log.Repeatable("haul animal no room", settlement.StringId,'))
-            and haul.count('Log.Repeatable("haul animal this visit", settlement.StringId + "/" + VisitNumber,') == 2
+            and haul.count('Log.Repeatable("haul animal this visit", settlement.StringId + "/" + VisitNumber,') == 3
             and ordered(food, "if (shortfall <= 0) return;", 'Log.Repeatable("resupply none on sale", pass.Key,',
                         "string stopped = null, hungryStopped = null;",
                         'if (shortfall > 0 && stopped != null && !pass.DirectionError)',
@@ -18460,7 +18478,12 @@ def a_starving_party_feeds_past_the_visit_cap_and_only_its_one_day_of_food_below
             and "int budget = pass.SpendableToFeed(starving);" in food
             and ordered(haul, "bool starving = unfitted.food && TradePolicy.ShortOfADay(",
                         "own) > 0;", "bool pastTheCap = false;",
-                        "if (pass.WouldReachYourReserveToFeed(price, starving)) break;",
+                        'if (pass.WouldReachYourReserveToFeed(price, starving))\n'
+                        '                        {\n'
+                        '                            if (unpaid.item == null)\n'
+                        '                                unpaid = (item, price, pass.SpendableToFeed(starving));\n'
+                        '                            break;\n'
+                        '                        }',
                         "bool overTheCap = starving && pass.WouldReachYourReserve(price);",
                         "pass.Tally(item, 1, price);", "if (overTheCap) pastTheCap = true;",
                         '", past Max spend per visit as your party has less than a day of its own food"')
@@ -18649,7 +18672,12 @@ def a_party_short_of_a_days_food_buys_its_haul_animal_below_the_floor():
                         "if (!starving && PurseBelowTheHaulAnimalFloor(pass)) return false;",
                         "bool pastTheFloor = false;",
                         "if (!Herding.PurseClearsTheFloor(purse - price, floor, starving))",
-                        "if (pass.WouldReachYourReserveToFeed(price, starving)) break;",
+                        'if (pass.WouldReachYourReserveToFeed(price, starving))\n'
+                        '                        {\n'
+                        '                            if (unpaid.item == null)\n'
+                        '                                unpaid = (item, price, pass.SpendableToFeed(starving));\n'
+                        '                            break;\n'
+                        '                        }',
                         "bool underTheFloor = starving && !Herding.PurseClearsTheFloor(purse - price, floor);",
                         "if (underTheFloor) pastTheFloor = true;",
                         '" below Gold before it buys a haul animal"')
@@ -26069,7 +26097,7 @@ def game_text_in_the_logs_is_written_without_markup_and_one_haul_line_a_visit():
             and 'Trail.Write("event " + Events.Readable(incident.Title?.ToString()) + ": "' in pilot
             and '"; chose \\"" + Events.Readable(shown.Options[pick].Description) + "\\""' in pilot
             and "Game_text_written_to_the_log_carries_no_markup" in ONELINETESTS
-            and haul.count('Log.Repeatable("haul animal this visit", settlement.StringId + "/" + VisitNumber,') == 2)
+            and haul.count('Log.Repeatable("haul animal this visit", settlement.StringId + "/" + VisitNumber,') == 3)
 
 
 chk("2.16.1", "TradeLord.log and the Test Autopilot log write game messages and events without the coin icon markup, and why no haul animal was bought once a visit",
@@ -26136,6 +26164,32 @@ def the_arrival_line_gives_a_left_off_route_its_reason_in_plain_words():
 
 chk("2.17.1", "when a TradeLord ledger route is left off on arrival for a reason of the buying pass, TradeLord.log gives that reason in the words TradeLord uses for it, never its code name",
     the_arrival_line_gives_a_left_off_route_its_reason_in_plain_words())
+
+
+def the_haul_pass_says_when_the_gold_left_cannot_pay_for_an_animal():
+    haul = method_body(S['Trading.cs'], "public static bool ExecuteHaulage")
+    said = method_body(S['Rules.cs'], "internal static string WhatIsLeftCannotPayFor")
+    return (haul and said
+            and ordered(haul,
+                        'if (pass.WouldReachYourReserveToFeed(price, starving))',
+                        'if (unpaid.item == null)',
+                        'unpaid = (item, price, pass.SpendableToFeed(starving));',
+                        'if (WhatCapsAGood(good, price, (countThis, spentThis), held, HoldShareOff) != Block.None) break;')
+            and haul.count('if (pass.WouldReachYourReserveToFeed(price, starving)) break;') == 0
+            and ordered(haul,
+                        'if (hauled <= 0)',
+                        'else if (turned.item != null)',
+                        'else if (unpaid.item != null)',
+                        'Herding.WhatIsLeftCannotPayFor(Tongue.Named(unpaid.item.Name, unpaid.item.StringId),',
+                        'unpaid.price, unpaid.left, starving));',
+                        'int spent = pass.Spent(simSpent);')
+            and '"left to spend on this visit, within Max spend per visit and what TradeLord holds back,"' in said
+            and '"your purse holds above what TradeLord holds back"' in said
+            and 'A_haul_animal_the_gold_left_cannot_pay_for_is_said_with_both_sums' in HERDTESTS)
+
+
+chk("2.17.2", "when the gold left to spend cannot pay for the cheapest haul animal, TradeLord.log says so with both sums instead of saying nothing",
+    the_haul_pass_says_when_the_gold_left_cannot_pay_for_an_animal())
 
 print(f"\n{sum(results)}/{len(results)} source checks passed")
 sys.exit(0 if all(results) else 1)
