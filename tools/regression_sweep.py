@@ -26032,7 +26032,7 @@ def a_ledger_route_left_on_arrival_names_an_empty_shelf_before_a_route_from_else
                         '? elsewhere != null',
                         '? "beaten by a route from "',
                         ': "still a route here, left off the list by your cargo room or purse"',
-                        ': _hereWhy.TryGetValue(item, out Block said) ? said.ToString()',
+                        ': _hereWhy.TryGetValue(item, out Block said) ? BlockTally.Phrase(said).ToString()',
                         ': "no longer priced here";')
             and said.count('"the shelf here has none of it left"') == 1)
 
@@ -26122,6 +26122,20 @@ def the_map_marker_drops_a_buy_from_whose_shelf_runs_short_on_the_road():
 
 chk("2.17.0", "with Live world prices on, the map marker reads a Buy From's shelf every hour on the road the way the route scan does, and drops the Buy From once the goods the TradeLord ledger's route would buy there will be gone",
     the_map_marker_drops_a_buy_from_whose_shelf_runs_short_on_the_road())
+
+
+def the_arrival_line_gives_a_left_off_route_its_reason_in_plain_words():
+    said = method_body(S['Ledger.cs'], "private void SayWhatItLeftOnArrival")
+    phrase = method_body(S['Reasons.cs'], "internal static TextObject Phrase(Block reason)")
+    return (said and phrase
+            and ': _hereWhy.TryGetValue(item, out Block said) ? BlockTally.Phrase(said).ToString()' in said
+            and said.count('said.ToString()') == 0
+            and ordered(phrase, 'case Block.TradedHereAlready:', '"{=TL48}you already traded these on this visit"')
+            and ordered(phrase, 'case Block.ThinLot:', '"{=TL515}it would earn under a tenth a day of the best good to buy here"'))
+
+
+chk("2.17.1", "when a TradeLord ledger route is left off on arrival for a reason of the buying pass, TradeLord.log gives that reason in the words TradeLord uses for it, never its code name",
+    the_arrival_line_gives_a_left_off_route_its_reason_in_plain_words())
 
 print(f"\n{sum(results)}/{len(results)} source checks passed")
 sys.exit(0 if all(results) else 1)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.17.1
+
+- Fixed TradeLord.log writing code names such as ThinLot instead of a plain reason when a TradeLord ledger route was left off on arrival
+
 ## 2.17.0
 
 - With Live world prices on, the map marker now drops a Buy From on the road once its goods will be gone before you get there

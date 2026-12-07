@@ -1685,7 +1685,7 @@ namespace TradeLord
                         ? elsewhere != null
                             ? "beaten by a route from " + ((object)Settlement.Find(elsewhere)?.Name ?? elsewhere)
                             : "still a route here, left off the list by your cargo room or purse"
-                        : _hereWhy.TryGetValue(item, out Block said) ? said.ToString()
+                        : _hereWhy.TryGetValue(item, out Block said) ? BlockTally.Phrase(said).ToString()
                         : "no longer priced here";
                 lines.Add("the ledger listed " + Tongue.Named(item.Name, item.StringId) + " from " + here.Name +
                           " for " + ((object)to?.Name ?? kv.Value.to) + " at " + kv.Value.sell +
