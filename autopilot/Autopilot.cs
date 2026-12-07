@@ -299,14 +299,14 @@ namespace TradeLord.TestAutopilot
                 bool chance = false;
                 Read(incident.GetOptionHint(option.Index), said, ref chance);
                 int weight = Events.Weight(said, chance, nothing);
-                told.Add("\"" + option.Description + "\" (" + string.Join(", ", said.ToArray()) + (chance ? ", by chance" : "") +
-                         ", weight " + weight + ")");
+                told.Add("\"" + Events.Readable(option.Description) + "\" (" + Events.Readable(string.Join(", ", said.ToArray())) +
+                         (chance ? ", by chance" : "") + ", weight " + weight + ")");
                 if (weight > best) continue;
                 best = weight;
                 pick = i;
             }
-            Trail.Write("event " + incident.Title + ": " + string.Join("; ", told.ToArray()) + "; chose \"" +
-                        shown.Options[pick].Description + "\"");
+            Trail.Write("event " + Events.Readable(incident.Title?.ToString()) + ": " + string.Join("; ", told.ToArray()) +
+                        "; chose \"" + Events.Readable(shown.Options[pick].Description) + "\"");
             shown.Options[pick].ExecuteSelect();
             shown.ExecuteConfirm();
         }
@@ -448,6 +448,24 @@ namespace TradeLord.TestAutopilot
 
     internal static class Events
     {
+        private static readonly System.Text.RegularExpressions.Regex CoinIcon =
+            new System.Text.RegularExpressions.Regex("<img\\b[^>]*Coin[^>]*>",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        private static readonly System.Text.RegularExpressions.Regex Tag =
+            new System.Text.RegularExpressions.Regex("<[^>]+>");
+
+        private static readonly System.Text.RegularExpressions.Regex Spaces =
+            new System.Text.RegularExpressions.Regex("\\s+");
+
+        internal static string Readable(string said)
+        {
+            if (string.IsNullOrEmpty(said)) return said ?? "";
+            string text = CoinIcon.Replace(said, " denars");
+            text = Tag.Replace(text, "");
+            return Spaces.Replace(text, " ").Trim();
+        }
+
         private static readonly string[] TouchesTrade =
         {
             "gold", "denar", "price", "trade", "goods", "item", "food", "workshop", "caravan", "merchant", "market"

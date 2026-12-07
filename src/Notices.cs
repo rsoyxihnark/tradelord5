@@ -166,7 +166,7 @@ namespace TradeLord
                 _grouped++;
                 _hidden += one.More;
                 Log.Write("game messages grouped while Extended debug logging is on: " + (one.More + 1) +
-                          " of one kind shown as one line, the first of them \"" + said + "\"; " + _grouped +
+                          " of one kind shown as one line, the first of them \"" + GameNews.Readable(said) + "\"; " + _grouped +
                           " line(s) stood for " + (_grouped + _hidden) + " message(s) this session");
             }
             _releasing = true;

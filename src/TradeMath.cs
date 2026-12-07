@@ -2726,6 +2726,15 @@ namespace TradeLord
             return Finite((tookHours - saidHours) / saidHours, float.NaN);
         }
 
+        public const float ShareOfTheRoadAJumpLeaves = 0.5f;
+
+        public static bool TheGameJumpedYou(float road, float moved)
+        {
+            if (!(road > 0f) || float.IsInfinity(road)) return false;
+            if (float.IsNaN(moved) || float.IsInfinity(moved)) return false;
+            return moved < road * ShareOfTheRoadAJumpLeaves;
+        }
+
         public static int UnitsThatFit(float room, float each)
         {
             if (!(each > 0.01f)) return int.MaxValue;

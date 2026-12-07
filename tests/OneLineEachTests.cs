@@ -187,6 +187,19 @@ namespace TradeLord.Tests
         }
 
         [Fact]
+        public void Game_text_written_to_the_log_carries_no_markup()
+        {
+            Assert.Equal("You paid 14 denars.",
+                         GameNews.Readable("You paid 14<img src=\"General\\Icons\\Coin@2x\" extend=\"6\">."));
+            Assert.Equal("Test gained a skill point in Trade and is now 54.",
+                         GameNews.Readable("<a style=\"Link.Hero\" href=\"event:Hero-main_hero\"><b>Test</b></a> " +
+                                           "gained a skill point in Trade and is now 54."));
+            Assert.Equal("Earn 1000 denars", GameNews.Readable("Earn 1000<img src=\"General\\Icons\\Coin@2x\" extend=\"6\">"));
+            Assert.Equal("plain words", GameNews.Readable("plain words"));
+            Assert.Equal("", GameNews.Readable(null));
+        }
+
+        [Fact]
         public void Game_messages_of_one_kind_share_a_shape_once_names_links_and_numbers_are_taken_out()
         {
             var names = new List<string> { "Sorgard the Tanner", "Melya the She-Wolf", "Dogface Yalyr", "Ortysia", "Jalmarys",

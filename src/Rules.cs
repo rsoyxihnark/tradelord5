@@ -682,6 +682,18 @@ namespace TradeLord
         private static readonly System.Text.RegularExpressions.Regex Spaces =
             new System.Text.RegularExpressions.Regex("\\s+");
 
+        private static readonly System.Text.RegularExpressions.Regex CoinIcon =
+            new System.Text.RegularExpressions.Regex("<img\\b[^>]*Coin[^>]*>",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        internal static string Readable(string said)
+        {
+            if (string.IsNullOrEmpty(said)) return said ?? "";
+            string text = CoinIcon.Replace(said, " denars");
+            text = Tag.Replace(text, "");
+            return Spaces.Replace(text, " ").Trim();
+        }
+
         internal static string Shape(string said, IList<string> namesLongestFirst)
         {
             if (string.IsNullOrEmpty(said)) return "";

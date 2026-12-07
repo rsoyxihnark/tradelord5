@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.16.1
+
+- Fixed TradeLord.log blaming a route from another market when a TradeLord ledger route was left off on arrival because the shelf ran out
+- Fixed the ride check in TradeLord.log judging a ride your party did not travel most of the way on the road
+- Fixed TradeLord.log writing twice on one visit to a market why no haul animal was bought
+- Fixed TradeLord.log and the Test Autopilot log showing raw coin icon markup in game messages and events
+
 ## 2.16.0
 
 - Buy haul animals now buys one over Most it will pay for a haul animal when the goods it carries on that load earn its whole price

@@ -1568,6 +1568,18 @@ namespace TradeLord.Tests
         }
 
         [Fact]
+        public void A_ride_the_game_jumped_most_of_is_not_judged()
+        {
+            Assert.True(TradeMath.TheGameJumpedYou(60.34f, 13.64f));
+            Assert.True(TradeMath.TheGameJumpedYou(60.34f, 0f));
+            Assert.False(TradeMath.TheGameJumpedYou(24.10f, 24.06f));
+            Assert.False(TradeMath.TheGameJumpedYou(120.9f, 104f));
+            Assert.False(TradeMath.TheGameJumpedYou(0f, 0f));
+            Assert.False(TradeMath.TheGameJumpedYou(float.NaN, 3f));
+            Assert.False(TradeMath.TheGameJumpedYou(60f, float.NaN));
+        }
+
+        [Fact]
         public void A_buyer_is_ranked_on_what_it_pays_for_every_unit_its_purse_can_take()
         {
             Func<int, int> falling = u => 50 - u * 5;

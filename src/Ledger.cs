@@ -1679,12 +1679,14 @@ namespace TradeLord
                 string elsewhere = null;
                 foreach (string key in now.Keys)
                     if (key.StartsWith(id + "|", StringComparison.Ordinal)) { elsewhere = key.Substring(id.Length + 1); break; }
-                string why = elsewhere != null
-                    ? "beaten by a route from " + ((object)Settlement.Find(elsewhere)?.Name ?? elsewhere)
+                string why = StockOf(here, item) <= 0
+                    ? "the shelf here has none of it left"
                     : _hereRows.ContainsKey(item)
-                        ? "still a route here, left off the list by your cargo room or purse"
+                        ? elsewhere != null
+                            ? "beaten by a route from " + ((object)Settlement.Find(elsewhere)?.Name ?? elsewhere)
+                            : "still a route here, left off the list by your cargo room or purse"
                         : _hereWhy.TryGetValue(item, out Block said) ? said.ToString()
-                        : StockOf(here, item) <= 0 ? "the shelf here has none of it left" : "no longer priced here";
+                        : "no longer priced here";
                 lines.Add("the ledger listed " + Tongue.Named(item.Name, item.StringId) + " from " + here.Name +
                           " for " + ((object)to?.Name ?? kv.Value.to) + " at " + kv.Value.sell +
                           " at its last scan, and walking in it left it: " + why + "; " + here.Name + " asks " +

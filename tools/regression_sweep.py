@@ -2834,7 +2834,7 @@ chk("1.5.6", "every place the filter comes down logs how many messages it suppre
     "NoteSilenced(__0?.Information);" in
         method_body(S['Trading.cs'], "internal static class Patch_SilenceChunkedTradeLines") and
     "_silenced[line] = seen + 1;" in method_body(S['Trading.cs'], "internal static void NoteSilenced") and
-    'lines.Add("    " + kv.Value + " x " + kv.Key);' in
+    'lines.Add("    " + kv.Value + " x " + GameNews.Readable(kv.Key));' in
         method_body(S['Trading.cs'], "private static void ReportSilenced"))
 chk("1.6.0", "the message filter uses a depth counter, so nesting cannot disarm it early",
     "internal static bool InGameTransaction => _transactionDepth > 0;" in S['Trading.cs'] and
@@ -16464,9 +16464,8 @@ def the_haul_animal_and_food_passes_say_why_they_bought_nothing():
     food = method_body(S['Trading.cs'], "public static void ExecuteResupply")
     return (haul and food
             and all(one in haul for one in ('Log.Repeatable("haul animal herd", settlement.StringId,',
-                                            'Log.Repeatable("haul animal no room", settlement.StringId,',
-                                            'Log.Repeatable("haul animal none on sale", settlement.StringId + "/" + VisitNumber,',
-                                            'Log.Repeatable("haul animal over the bar", settlement.StringId + "/" + VisitNumber,'))
+                                            'Log.Repeatable("haul animal no room", settlement.StringId,'))
+            and haul.count('Log.Repeatable("haul animal this visit", settlement.StringId + "/" + VisitNumber,') == 2
             and ordered(food, "if (shortfall <= 0) return;", 'Log.Repeatable("resupply none on sale", pass.Key,',
                         "string stopped = null, hungryStopped = null;",
                         'if (shortfall > 0 && stopped != null && !pass.DirectionError)',
@@ -26022,6 +26021,59 @@ def a_dearer_haul_animal_is_bought_only_when_the_goods_it_carries_on_that_load_e
 
 chk("2.16.0", "a haul animal over Most it will pay for a haul animal is bought only when the goods a full cargo left behind, as much as it carries, earn its whole price on that load, never asked of one within the bar",
     a_dearer_haul_animal_is_bought_only_when_the_goods_it_carries_on_that_load_earn_its_price())
+
+
+def a_ledger_route_left_on_arrival_names_an_empty_shelf_before_a_route_from_elsewhere():
+    said = method_body(S['Ledger.cs'], "private void SayWhatItLeftOnArrival")
+    return (said
+            and ordered(said, 'string why = StockOf(here, item) <= 0',
+                        '? "the shelf here has none of it left"',
+                        ': _hereRows.ContainsKey(item)',
+                        '? elsewhere != null',
+                        '? "beaten by a route from "',
+                        ': "still a route here, left off the list by your cargo room or purse"',
+                        ': _hereWhy.TryGetValue(item, out Block said) ? said.ToString()',
+                        ': "no longer priced here";')
+            and said.count('"the shelf here has none of it left"') == 1)
+
+
+chk("2.16.1", "when a TradeLord ledger route is left off on arrival because the shelf ran out, TradeLord.log says the shelf has none of it left rather than blaming a route from another market",
+    a_ledger_route_left_on_arrival_names_an_empty_shelf_before_a_route_from_elsewhere())
+
+
+def the_ride_check_leaves_out_a_ride_the_game_moved_you_most_of():
+    reached = method_body(S['RideCheck.cs'], "private static void Reached(Settlement at)")
+    rule = method_body(S['TradeMath.cs'], "public static bool TheGameJumpedYou(float road, float moved)")
+    return (reached and rule
+            and ordered(reached, "bool jumped = TradeMath.TheGameJumpedYou(said.Length, _ride.Moved);",
+                        "if (jumped)", '"  left out: the game moved you "',
+                        "if (!float.IsNaN(off) && saidHours >= ShortestJudged && !_ride.Fought && !jumped)",
+                        "_judged++;")
+            and "public const float ShareOfTheRoadAJumpLeaves = 0.5f;" in S['TradeMath.cs']
+            and "return moved < road * ShareOfTheRoadAJumpLeaves;" in rule
+            and "A_ride_the_game_jumped_most_of_is_not_judged" in MATHTESTS)
+
+
+chk("2.16.1", "the ride check in TradeLord.log leaves out a ride your party covered less than half of on the road, so a ride the game moved you most of is not judged",
+    the_ride_check_leaves_out_a_ride_the_game_moved_you_most_of())
+
+
+def game_text_in_the_logs_is_written_without_markup_and_one_haul_line_a_visit():
+    haul = method_body(S['Trading.cs'], "public static bool ExecuteHaulage(Settlement settlement")
+    readable = method_body(S['Rules.cs'], "internal static string Readable(string said)")
+    pilot = PILOT['Autopilot.cs']
+    return (readable
+            and ordered(readable, 'string text = CoinIcon.Replace(said, " denars");', 'text = Tag.Replace(text, "");',
+                        'return Spaces.Replace(text, " ").Trim();')
+            and '" of one kind shown as one line, the first of them \\"" + GameNews.Readable(said) + "\\"; "' in S['Notices.cs']
+            and 'Trail.Write("event " + Events.Readable(incident.Title?.ToString()) + ": "' in pilot
+            and '"; chose \\"" + Events.Readable(shown.Options[pick].Description) + "\\""' in pilot
+            and "Game_text_written_to_the_log_carries_no_markup" in ONELINETESTS
+            and haul.count('Log.Repeatable("haul animal this visit", settlement.StringId + "/" + VisitNumber,') == 2)
+
+
+chk("2.16.1", "TradeLord.log and the Test Autopilot log write game messages and events without the coin icon markup, and why no haul animal was bought once a visit",
+    game_text_in_the_logs_is_written_without_markup_and_one_haul_line_a_visit())
 
 print(f"\n{sum(results)}/{len(results)} source checks passed")
 sys.exit(0 if all(results) else 1)

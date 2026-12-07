@@ -1329,7 +1329,12 @@ namespace TradeLord
                 lines.Add("  left out: " + Hours((float)_ride.Standing) + " h standing still" +
                           (_ride.Fought ? " or fighting, with a fight on the way" : "") +
                           ", which TradeLord's time never counts");
-            if (!float.IsNaN(off) && saidHours >= ShortestJudged && !_ride.Fought)
+            bool jumped = TradeMath.TheGameJumpedYou(said.Length, _ride.Moved);
+            if (jumped)
+                lines.Add("  left out: the game moved you " + Figure(_ride.Moved) + " of a road of " +
+                          Figure(said.Length) + ", so your party crossed the rest of the map some other way " +
+                          "and this ride is not judged");
+            if (!float.IsNaN(off) && saidHours >= ShortestJudged && !_ride.Fought && !jumped)
             {
                 _judged++;
                 _offTotal += Math.Abs(off);

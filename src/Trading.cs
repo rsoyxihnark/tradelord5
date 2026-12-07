@@ -298,7 +298,7 @@ namespace TradeLord
             {
                 total += kv.Value;
                 if (named++ < SilencedNamed)
-                    lines.Add("    " + kv.Value + " x " + kv.Key);
+                    lines.Add("    " + kv.Value + " x " + GameNews.Readable(kv.Key));
             }
             lines.Insert(0, "  silenced " + total + " message(s) raised inside the game's own " +
                             "transaction, " + _silenced.Count + " of them different:");
@@ -3034,7 +3034,7 @@ namespace TradeLord
                                        loaded ? float.PositiveInfinity : Options.Current.HaulAnimalPriceTolerance);
             if (stable.Count == 0)
             {
-                Log.Repeatable("haul animal none on sale", settlement.StringId + "/" + VisitNumber,
+                Log.Repeatable("haul animal this visit", settlement.StringId + "/" + VisitNumber,
                                "haul animals are left alone at " + settlement.Name + ": " + WhyNoHaulAnimalHere(pass));
                 return false;
             }
@@ -3131,7 +3131,7 @@ namespace TradeLord
                                    priceAtTheFloor + ", would leave your purse at " + (purseAtTheFloor - priceAtTheFloor) +
                                    ", not above the " + floor + " set in Gold before it buys a haul animal");
                 else if (turned.item != null)
-                    Log.Repeatable("haul animal over the bar", settlement.StringId + "/" + VisitNumber,
+                    Log.Repeatable("haul animal this visit", settlement.StringId + "/" + VisitNumber,
                                    "haul animals are left alone at " + settlement.Name + ": " + ItsLoadFellShort(turned));
                 return false;
             }
